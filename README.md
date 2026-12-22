@@ -139,3 +139,32 @@ to them.
 - Contract value and approved budget are blank on both projects
 - `Users` still holds ADD_*_EMAIL placeholders - nobody can sign in until real
   emails are entered
+
+---
+
+## Email and password login
+
+The sign-in panel now takes an email and password, checked against the
+workbook `Users` sheet.
+
+- Passwords are hashed with scrypt (`lib/auth/password.ts`) and stored in
+  column G of the `Users` sheet, header `Password Hash`. Plain passwords are
+  never written to the workbook.
+- `POST /api/auth/password` verifies the hash and sets the session cookie.
+- `POST /api/auth/set-password` sets a password. An Admin can set anyone's; a user can set their own; the bootstrap admin can set theirs when the cell
+  is still empty.
+- Google and Microsoft sign-in remain as secondary options.
+
+### First-time setup
+
+1. Add a `Password Hash` header in `Users!G1`.
+2. Either sign in as Admin and call `/api/auth/set-password`, or set
+   `BOOTSTRAP_ADMIN_EMAIL` to your email and set your own password while the
+   cell is empty.
+3. Each user needs a row in `Users` with their email and role before they can
+   sign in.
+
+### Demo mode
+
+`DEMO_MODE=1` serves the workbook snapshot in `lib/data/mock-data.json`.
+Demo login: `admin@anitha.local` / `anitha1234`.
