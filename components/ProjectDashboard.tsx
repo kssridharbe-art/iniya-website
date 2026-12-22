@@ -2,6 +2,7 @@
 
 import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
+import { CategoryBreakdown } from "@/components/CategoryBreakdown";
 
 function Gauge({
   value,
@@ -73,9 +74,11 @@ function Stat({
 export function ProjectDashboard({
   summary,
   recent,
+  transactions,
 }: {
   summary: ProjectSummary;
   recent: Transaction[];
+  transactions: Transaction[];
 }) {
   const base = summary.project.approvedBudget ?? summary.project.contractValue;
   const used = pct(summary.expenses, base);
@@ -203,30 +206,10 @@ export function ProjectDashboard({
       </div>
 
       {summary.byCategory.length > 0 && (
-        <section className="rounded-2xl border border-[#1b2637] bg-[#0b1220] p-4">
-          <h3 className="mb-2 text-sm font-bold text-white">
-            Expenses by category
-          </h3>
-          {summary.byCategory.map((c) => {
-            const max = summary.byCategory[0]?.amount || 1;
-            return (
-              <div key={c.category} className="mb-2 flex items-center gap-3 text-xs">
-                <span className="w-28 shrink-0 truncate text-slate-400">
-                  {c.category}
-                </span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#1e2a3d]">
-                  <div
-                    className="h-full rounded-full bg-sky-400"
-                    style={{ width: `${(c.amount / max) * 100}%` }}
-                  />
-                </div>
-                <span className="tabular w-24 shrink-0 text-right text-slate-300">
-                  {rs(c.amount)}
-                </span>
-              </div>
-            );
-          })}
-        </section>
+        <CategoryBreakdown
+          byCategory={summary.byCategory}
+          transactions={transactions}
+        />
       )}
 
       <section className="rounded-2xl border border-[#1b2637] bg-[#0b1220] p-4">

@@ -57,10 +57,10 @@ export default async function ProjectDetailPage({
     );
   }
 
-  const projectRows = transactions
+  const allProjectRows = transactions
     .filter((t) => t.projectId === projectId)
-    .sort((a, b) => (a.transactionDate < b.transactionDate ? 1 : -1))
-    .slice(0, 12);
+    .sort((a, b) => (a.transactionDate < b.transactionDate ? 1 : -1));
+  const projectRows = allProjectRows.slice(0, 12);
 
   return (
     <AppShell
@@ -69,7 +69,11 @@ export default async function ProjectDetailPage({
       activeProjectId={projectId}
       title="Project Dashboard"
     >
-      <ProjectDashboard summary={summary} recent={projectRows} />
+      <ProjectDashboard
+        summary={summary}
+        recent={projectRows}
+        transactions={allProjectRows}
+      />
 
       {canManageProjects(user) && (
         <div className="mt-4">
