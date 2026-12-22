@@ -166,9 +166,9 @@ function SplitPanel({
               </button>
             </div>
           ) : (
-            s.remarks && (
-              <p className="mt-0.5 truncate text-slate-500">“{s.remarks}”</p>
-            )
+            <p className="mt-0.5 truncate text-[11px] text-slate-500">
+              {s.remarks ? `“${s.remarks}”` : "No remark yet"}
+            </p>
           )}
         </div>
       ))}

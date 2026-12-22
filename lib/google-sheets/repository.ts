@@ -1,4 +1,4 @@
-import { appendValues, getValues, updateValues } from "@/lib/google-sheets/client";
+import { appendValues, ensureSheet, getValues, updateValues } from "@/lib/google-sheets/client";
 import type {
   AppUser,
   Category,
@@ -167,7 +167,13 @@ export async function appendTransaction(t: Transaction): Promise<void> {
 }
 
 export async function getSplits(): Promise<Split[]> {
-  const rows = await getValues("Splits!A2:H");
+  let rows: unknown[][];
+  try {
+    rows = await getValues("Splits!A2:H");
+  } catch {
+    // Tab does not exist yet: no splits have been recorded.
+    return [];
+  }
   return rows
     .map((v) => ({
       splitId: str(v[0]),
@@ -184,6 +190,7 @@ export async function getSplits(): Promise<Split[]> {
 
 export async function appendSplit(s: Split): Promise<void> {
   await serializeWrite(async () => {
+    await ensureSheet("Splits");
     const header = await getValues("Splits!A1:H1");
     if (!header.length || !str(header[0]?.[0])) {
       await updateValues("Splits!A1:H1", [

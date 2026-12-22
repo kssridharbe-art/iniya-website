@@ -103,6 +103,26 @@ export interface SheetValues {
   values: unknown[][];
 }
 
+/** Create a sheet tab if it does not exist yet. Returns true if created. */
+export async function ensureSheet(title: string): Promise<boolean> {
+  const res = await sheetsFetch("?fields=sheets.properties.title");
+  const json = (await res.json()) as {
+    sheets?: { properties?: { title?: string } }[];
+  };
+  const exists = (json.sheets ?? []).some(
+    (s) => (s.properties?.title ?? "") === title,
+  );
+  if (exists) return false;
+
+  await sheetsFetch(":batchUpdate", {
+    method: "POST",
+    body: JSON.stringify({
+      requests: [{ addSheet: { properties: { title } } }],
+    }),
+  });
+  return true;
+}
+
 export async function getValues(range: string): Promise<unknown[][]> {
   const res = await sheetsFetch(
     `/values/${encodeURIComponent(range)}?valueRenderOption=UNFORMATTED_VALUE&majorDimension=ROWS`,
