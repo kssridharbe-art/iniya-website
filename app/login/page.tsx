@@ -1,6 +1,7 @@
 import { isConfigured } from "@/lib/env";
 import { googleAuthEnabled } from "@/lib/auth/google-oauth";
 import { PasswordLoginForm } from "@/components/PasswordLoginForm";
+import { InstallApp } from "@/components/InstallApp";
 
 const ERROR_TEXT: Record<string, string> = {
   not_configured:
@@ -190,6 +191,8 @@ export default async function LoginPage({
               </div>
             </>
           )}
+
+          <InstallApp />
 
           <p className="mt-8 text-center text-[11px] text-slate-500">
             © Iniya Enterprises · Confidential
