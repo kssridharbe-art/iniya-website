@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Anitha Company Tracker",
+  title: "Iniya Enterprises Tracker",
   description:
-    "Mobile-first project financial tracker for Anitha Company. Entries are stored in the company OneDrive Excel workbook.",
+    "Mobile-first project financial tracker for Iniya Enterprises. Entries are stored in the company workbook.",
+  icons: { icon: "/iniya-logo.png", apple: "/iniya-logo.png" },
 };
 
 export const viewport: Viewport = {

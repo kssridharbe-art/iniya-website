@@ -1,4 +1,4 @@
-﻿# Anitha Company Tracker
+﻿# Iniya Enterprises Tracker
 
 Mobile-first project financial tracker. Entries made on a phone are written
 straight into the company OneDrive Excel workbook (`Anitha_Company_Master_Workbook.xlsx`)

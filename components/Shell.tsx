@@ -21,8 +21,13 @@ export function Shell({
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-5">
       <header className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-white px-2.5 py-1.5 text-xs font-extrabold tracking-tight text-[#090d16]">
-            ANITHA
+          <span className="rounded-xl bg-white px-2 py-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/iniya-logo.png"
+              alt="Iniya Enterprises"
+              className="h-9 w-auto"
+            />
           </span>
           <div>
             <h1 className="text-sm font-bold leading-tight text-white">

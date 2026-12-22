@@ -51,9 +51,15 @@ export function AppShell({
           </button>
           <Link
             href="/dashboard"
-            className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-extrabold tracking-tight text-[#0a1019]"
+            className="flex items-center gap-2 rounded-lg bg-white px-2 py-1"
+            aria-label="Iniya Enterprises"
           >
-            ANITHA
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/iniya-logo.png"
+              alt="Iniya Enterprises"
+              className="h-9 w-auto"
+            />
           </Link>
           <span className="truncate text-sm font-semibold text-slate-200">
             {title}
@@ -109,8 +115,13 @@ export function AppShell({
         }`}
       >
         <div className="mb-5 flex items-center justify-between">
-          <span className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#0a1019]">
-            ANITHA
+          <span className="rounded-lg bg-white px-2 py-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/iniya-logo.png"
+              alt="Iniya Enterprises"
+              className="h-14 w-auto"
+            />
           </span>
           <button
             className="rounded-lg border border-[#22304a] px-2 py-1 text-xs text-slate-400"

@@ -117,59 +117,47 @@ function SplitPanel({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <p className="tabular font-bold text-slate-200">{rs(s.amount)}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditing(editing === s.splitId ? null : s.splitId);
-                  setEditText(s.remarks ?? "");
-                }}
-                className="rounded border border-[#22304a] px-1.5 py-0.5 text-[10px] text-slate-400"
-              >
-                {editing === s.splitId ? "Cancel" : "Remark"}
-              </button>
             </div>
           </div>
 
-          {editing === s.splitId ? (
-            <div className="mt-1.5 flex gap-1.5">
-              <input
-                value={editText}
-                onChange={(e) => setEditText(e.target.value)}
-                placeholder="Remark for this split"
-                className="min-w-0 flex-1 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
-              />
-              <button
-                type="button"
-                disabled={savingRemarks}
-                onClick={async () => {
-                  setSavingRemarks(true);
-                  try {
-                    const res = await fetch("/api/splits", {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        splitId: s.splitId,
-                        remarks: editText,
-                      }),
-                    });
-                    if (res.ok) {
-                      setEditing(null);
-                      await load();
-                    }
-                  } finally {
-                    setSavingRemarks(false);
+          <div className="mt-1.5 flex gap-1.5">
+            <input
+              value={editing === s.splitId ? editText : s.remarks ?? ""}
+              onChange={(e) => {
+                setEditing(s.splitId);
+                setEditText(e.target.value);
+              }}
+              placeholder="Remark for this split"
+              aria-label={`Remark for ${s.payee || "split"}`}
+              className="min-w-0 flex-1 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+            />
+            <button
+              type="button"
+              disabled={savingRemarks}
+              onClick={async () => {
+                setSavingRemarks(true);
+                try {
+                  const res = await fetch("/api/splits", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      splitId: s.splitId,
+                      remarks: editing === s.splitId ? editText : s.remarks ?? "",
+                    }),
+                  });
+                  if (res.ok) {
+                    setEditing(null);
+                    await load();
                   }
-                }}
-                className="rounded-md bg-emerald-500 px-2 py-1.5 text-[11px] font-semibold text-[#0a1019] disabled:opacity-50"
-              >
-                {savingRemarks ? "…" : "Save"}
-              </button>
-            </div>
-          ) : (
-            <p className="mt-0.5 truncate text-[11px] text-slate-500">
-              {s.remarks ? `“${s.remarks}”` : "No remark yet"}
-            </p>
-          )}
+                } finally {
+                  setSavingRemarks(false);
+                }
+              }}
+              className="rounded-md bg-emerald-500 px-2 py-1.5 text-[11px] font-semibold text-[#0a1019] disabled:opacity-50"
+            >
+              {savingRemarks ? "…" : "Save"}
+            </button>
+          </div>
         </div>
       ))}
 

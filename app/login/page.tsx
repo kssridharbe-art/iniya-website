@@ -34,8 +34,13 @@ export default async function LoginPage({
       {/* Hero panel */}
       <section className="hero-grid hero-glow relative hidden flex-col justify-between overflow-hidden p-12 lg:flex">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-white px-3 py-2 text-sm font-extrabold tracking-tight text-[#090d16]">
-            ANITHA
+          <span className="rounded-xl bg-white px-3 py-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/iniya-logo.png"
+              alt="Iniya Enterprises"
+              className="h-11 w-auto"
+            />
           </span>
           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-200 backdrop-blur">
             Project Control
@@ -94,8 +99,13 @@ export default async function LoginPage({
         <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-amber-500/10 blur-3xl" />
         <div className="relative w-full max-w-[420px]">
           <div className="mb-8 flex justify-center lg:hidden">
-            <span className="rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-[#090d16]">
-              ANITHA
+            <span className="rounded-xl bg-white px-4 py-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/iniya-logo.png"
+                alt="Iniya Enterprises"
+                className="h-14 w-auto"
+              />
             </span>
           </div>
 
@@ -103,7 +113,7 @@ export default async function LoginPage({
             Welcome back
           </h2>
           <p className="mt-1.5 text-sm text-slate-400">
-            Sign in to Anitha Company Tracker.
+            Sign in to Iniya Enterprises Tracker.
           </p>
 
           {message && (
@@ -182,7 +192,7 @@ export default async function LoginPage({
           )}
 
           <p className="mt-8 text-center text-[11px] text-slate-500">
-            © Anitha Company · Confidential
+            © Iniya Enterprises · Confidential
           </p>
         </div>
       </section>
