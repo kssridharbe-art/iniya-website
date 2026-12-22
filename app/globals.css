@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #eef1ef;
+  --card: #ffffff;
+  --ink: #17242b;
+  --mute: #566770;
+  --line: #c5ced0;
+  --brand: #14577a;
+  --on: #ffffff;
+  --bar: #e3a008;
+  --bad: #b3261e;
+  --good: #1c7c54;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11191d;
+    --card: #1b262c;
+    --ink: #eaf0f2;
+    --mute: #9fb0b8;
+    --line: #35444c;
+    --brand: #72bde2;
+    --on: #0c1a22;
+    --bad: #ff8a80;
+    --good: #6fd3a3;
+  }
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+}
+
+.muted {
+  color: var(--mute);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge {
+  height: 16px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gauge > i {
+  display: block;
+  height: 100%;
+  background: var(--bar);
+}
+
+.gauge.over > i {
+  background: var(--bad);
+}
+
+.field {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.field input,
+.field select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
