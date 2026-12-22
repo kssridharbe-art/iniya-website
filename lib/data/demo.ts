@@ -1,0 +1,44 @@
+import mock from "@/lib/data/mock-data.json";
+import type { AppUser, Category, Project, Transaction } from "@/types";
+
+/**
+ * Demo mode: serves the snapshot of the real workbook (exported 2026-12-22)
+ * so the UI can be previewed without Google/Microsoft credentials.
+ * Writes are kept in memory only and are lost on restart.
+ */
+
+const state = {
+  projects: JSON.parse(JSON.stringify(mock.projects)) as Project[],
+  categories: mock.categories as Category[],
+  users: mock.users as AppUser[],
+  transactions: JSON.parse(JSON.stringify(mock.transactions)) as Transaction[],
+};
+
+export async function getProjects(): Promise<Project[]> {
+  return state.projects;
+}
+
+export async function getTransactions(): Promise<Transaction[]> {
+  return state.transactions;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  return state.categories;
+}
+
+export async function getUsers(): Promise<AppUser[]> {
+  return state.users;
+}
+
+export async function appendTransaction(t: Transaction): Promise<void> {
+  state.transactions.push(t);
+}
+
+export async function updateProjectRow(
+  projectId: string,
+  patch: Partial<Project>,
+): Promise<void> {
+  const p = state.projects.find((x) => x.projectId === projectId);
+  if (!p) throw new Error(`Project ${projectId} not found`);
+  Object.assign(p, patch);
+}

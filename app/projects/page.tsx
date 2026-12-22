@@ -47,7 +47,7 @@ export default async function ProjectsPage() {
                   <span className="muted text-xs">{p.project.projectId}</span>
                 </div>
                 <p className="muted text-xs">
-                  {p.project.client} Â· {p.project.location}
+                  {p.project.client} · {p.project.location}
                 </p>
                 <div className="mt-2 text-sm">
                   <p>

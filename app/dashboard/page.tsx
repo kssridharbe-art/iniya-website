@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { requireUser } from "@/lib/auth/current-user";
 import { Shell } from "@/components/Shell";
 import { getProjects, getTransactions, summarize } from "@/lib/data";
@@ -16,8 +16,8 @@ export default async function DashboardPage() {
         <div className="card">
           <p className="font-semibold">Workbook not connected</p>
           <p className="muted mt-1 text-sm">
-            Add the Microsoft and OneDrive environment variables in Vercel and
-            redeploy.
+            Add the Google Sheets or Microsoft environment variables in Vercel
+            and redeploy.
           </p>
         </div>
       </Shell>
@@ -48,7 +48,7 @@ export default async function DashboardPage() {
             Could not read the workbook
           </p>
           <p className="muted mt-1 text-sm">
-            Check the OneDrive workbook connection and try again.
+            Check the workbook connection and try again.
           </p>
         </div>
       </Shell>
@@ -57,30 +57,26 @@ export default async function DashboardPage() {
 
   return (
     <Shell user={user} active="/dashboard">
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        <div className="card">
-          <p className="muted text-xs">Contract value</p>
-          <p className="tabular text-lg font-bold">
-            {rs(summary.totalContractValue)}
-          </p>
-        </div>
-        <div className="card">
-          <p className="muted text-xs">Net cash movement</p>
-          <p
-            className="tabular text-lg font-bold"
-            style={{ color: summary.netCash < 0 ? "var(--bad)" : "var(--good)" }}
-          >
-            {rs(summary.netCash)}
-          </p>
-        </div>
-        <div className="card">
-          <p className="muted text-xs">Total expenses</p>
-          <p className="tabular text-lg font-bold">{rs(summary.totalExpenses)}</p>
-        </div>
-        <div className="card">
-          <p className="muted text-xs">Customer receipts</p>
-          <p className="tabular text-lg font-bold">{rs(summary.totalReceipts)}</p>
-        </div>
+      <div className="mb-4 grid grid-cols-2 gap-2.5">
+        {[
+          ["Contract value", rs(summary.totalContractValue), "var(--ink)"],
+          [
+            "Net cash movement",
+            rs(summary.netCash),
+            summary.netCash < 0 ? "var(--bad)" : "var(--good)",
+          ],
+          ["Total expenses", rs(summary.totalExpenses), "var(--ink)"],
+          ["Customer receipts", rs(summary.totalReceipts), "var(--ink)"],
+        ].map(([label, value, color]) => (
+          <div key={label} className="card">
+            <p className="muted text-[11px] font-semibold uppercase tracking-wider">
+              {label}
+            </p>
+            <p className="tabular mt-1 text-xl font-bold" style={{ color }}>
+              {value}
+            </p>
+          </div>
+        ))}
       </div>
 
       {summary.projects.map((p) => {
@@ -89,36 +85,43 @@ export default async function DashboardPage() {
         return (
           <section key={p.project.projectId} className="card mb-3">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold">{p.project.projectName}</h2>
-              <span className="muted text-xs">{p.project.projectStatus}</span>
+              <h2 className="text-lg font-bold text-white">
+                {p.project.projectName}
+              </h2>
+              <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                {p.project.projectStatus}
+              </span>
             </div>
             <p className="muted text-xs">
-              {p.project.client} Â· {p.project.location}
+              {p.project.client} · {p.project.location}
             </p>
 
-            <p className="muted mt-3 text-xs">Net cash (receipts âˆ’ expenses)</p>
+            <p className="muted mt-4 text-[11px] font-semibold uppercase tracking-wider">
+              Net cash (receipts − expenses)
+            </p>
             <p
-              className="tabular text-2xl font-bold"
+              className="tabular text-3xl font-bold"
               style={{ color: p.netCash < 0 ? "var(--bad)" : "var(--ink)" }}
             >
               {rs(p.netCash)}
             </p>
 
-            <div className={`gauge mt-2 ${used !== null && used > 100 ? "over" : ""}`}>
+            <div className={`gauge mt-3 ${used !== null && used > 100 ? "over" : ""}`}>
               <i style={{ width: `${Math.min(used ?? 0, 100)}%` }} />
             </div>
-            <p className="muted mt-1 text-xs">
+            <p className="muted mt-1.5 text-xs">
               {budgetBase === null
                 ? "Contract value and approved budget not set yet"
                 : `${used}% of ${p.project.approvedBudget !== null ? "approved budget" : "contract value"} used`}
             </p>
             {used !== null && used >= 80 && (
               <p className="mt-1 text-xs font-semibold" style={{ color: "var(--bad)" }}>
-                Spending has passed 80% of the {p.project.approvedBudget !== null ? "approved budget" : "contract value"}.
+                Spending has passed 80% of the{" "}
+                {p.project.approvedBudget !== null ? "approved budget" : "contract value"}.
               </p>
             )}
 
-            <dl className="mt-3 text-sm">
+            <dl className="mt-4 text-sm">
               {[
                 ["Contract value", p.project.contractValue],
                 ["Approved budget", p.project.approvedBudget],
@@ -141,7 +144,7 @@ export default async function DashboardPage() {
 
             {p.byCategory.length > 0 && (
               <>
-                <h3 className="mt-4 mb-1 font-semibold">Expenses by category</h3>
+                <h3 className="mt-4 mb-1 text-sm font-bold">Expenses by category</h3>
                 {p.byCategory.map((c) => (
                   <div
                     key={c.category}
@@ -157,10 +160,10 @@ export default async function DashboardPage() {
 
             <p className="muted mt-3 text-xs">
               {p.transactionCount} transactions
-              {p.lastActivity ? ` Â· last entry ${p.lastActivity}` : ""}
+              {p.lastActivity ? ` · last entry ${p.lastActivity}` : ""}
             </p>
             <Link
-              className="btn mt-3 w-full text-sm"
+              className="btn mt-3 w-full"
               href={`/projects/${p.project.projectId}`}
             >
               Open project

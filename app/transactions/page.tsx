@@ -48,15 +48,15 @@ export default async function TransactionsPage() {
             >
               <div>
                 <p className="font-semibold">
-                  {t.transactionDate} Â· {t.projectName}
+                  {t.transactionDate} · {t.projectName}
                 </p>
                 <p className="muted text-xs">
                   {t.transactionType}: {t.category}
-                  {t.payeeOrCustomer ? ` Â· ${t.payeeOrCustomer}` : ""}
-                  {t.description ? ` Â· ${t.description}` : ""}
+                  {t.payeeOrCustomer ? ` · ${t.payeeOrCustomer}` : ""}
+                  {t.description ? ` · ${t.description}` : ""}
                 </p>
                 <p className="muted text-xs">
-                  {t.transactionId} Â· {t.reviewStatus}
+                  {t.transactionId} · {t.reviewStatus}
                 </p>
               </div>
               <p
@@ -65,7 +65,7 @@ export default async function TransactionsPage() {
                   color: t.transactionType === "Income" ? "var(--good)" : "var(--ink)",
                 }}
               >
-                {t.transactionType === "Income" ? "+" : "âˆ’"}
+                {t.transactionType === "Income" ? "+" : "−"}
                 {rs(t.amount)}
               </p>
             </div>

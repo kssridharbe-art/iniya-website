@@ -57,5 +57,6 @@ export function isConfigured(): boolean {
     process.env.MICROSOFT_CLIENT_SECRET &&
     process.env.ONEDRIVE_DRIVE_ID &&
     process.env.ONEDRIVE_WORKBOOK_ITEM_ID;
+  if (process.env.DEMO_MODE === "1") return true;
   return Boolean((google || onedrive) && process.env.APP_SESSION_SECRET);
 }

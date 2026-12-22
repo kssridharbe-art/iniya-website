@@ -15,7 +15,10 @@
  * Both expose the same functions so the pages and API routes do not care
  * which workbook backend is live.
  */
-export function backend(): "google" | "onedrive" | "none" {
+export function backend(): "google" | "onedrive" | "demo" | "none" {
+  if (process.env.DEMO_MODE === "1") {
+    return "demo";
+  }
   if (
     process.env.GOOGLE_SHEET_ID &&
     process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL &&
@@ -36,6 +39,9 @@ export function backend(): "google" | "onedrive" | "none" {
 }
 
 export async function getProjects(): Promise<Project[]> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).getProjects();
+  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getProjects();
   }
@@ -43,6 +49,9 @@ export async function getProjects(): Promise<Project[]> {
 }
 
 export async function getTransactions(): Promise<Transaction[]> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).getTransactions();
+  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getTransactions();
   }
@@ -50,6 +59,9 @@ export async function getTransactions(): Promise<Transaction[]> {
 }
 
 export async function getCategories(): Promise<Category[]> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).getCategories();
+  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getCategories();
   }
@@ -57,6 +69,9 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getUsers(): Promise<AppUser[]> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).getUsers();
+  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getUsers();
   }
@@ -64,6 +79,9 @@ export async function getUsers(): Promise<AppUser[]> {
 }
 
 export async function appendTransaction(t: Transaction): Promise<void> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).appendTransaction(t);
+  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).appendTransaction(t);
   }
@@ -74,6 +92,9 @@ export async function updateProject(
   projectId: string,
   patch: Partial<Project>,
 ): Promise<void> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).updateProjectRow(projectId, patch);
+  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).updateProjectRow(
       projectId,
