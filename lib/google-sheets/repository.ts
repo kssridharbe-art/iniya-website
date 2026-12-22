@@ -91,7 +91,7 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getUsers(): Promise<AppUser[]> {
-  const rows = await getValues("Users!A2:F");
+  const rows = await getValues("Users!A2:G");
   return rows
     .map((v) => ({
       userId: str(v[0]),
@@ -103,8 +103,30 @@ export async function getUsers(): Promise<AppUser[]> {
         .map((s) => s.trim())
         .filter(Boolean),
       active: str(v[5]).toLowerCase() !== "no",
+      passwordHash: str(v[6]),
     }))
     .filter((u) => u.email);
+}
+
+export async function setUserPassword(
+  email: string,
+  passwordHash: string,
+): Promise<boolean> {
+  return serializeWrite(async () => {
+    const rows = await getValues("Users!A2:G");
+    const idx = rows.findIndex(
+      (r) => str(r[2]).toLowerCase() === email.toLowerCase(),
+    );
+    if (idx === -1) return false;
+    // Make sure the Password Hash header exists in G1.
+    const header = await getValues("Users!G1");
+    if (!header.length || !str(header[0]?.[0])) {
+      await updateValues("Users!G1", [["Password Hash"]]);
+    }
+    // +2: header row plus 1-based row numbering.
+    await updateValues(`Users!G${idx + 2}`, [[passwordHash]]);
+    return true;
+  });
 }
 
 export function transactionToRow(t: Transaction): unknown[] {

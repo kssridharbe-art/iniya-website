@@ -78,6 +78,25 @@ export async function getUsers(): Promise<AppUser[]> {
   return (await import("@/lib/excel/repository")).getUsers();
 }
 
+export async function setUserPassword(
+  email: string,
+  passwordHash: string,
+): Promise<boolean> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).setUserPassword(email, passwordHash);
+  }
+  if (backend() === "google") {
+    return (await import("@/lib/google-sheets/repository")).setUserPassword(
+      email,
+      passwordHash,
+    );
+  }
+  return (await import("@/lib/excel/repository")).setUserPassword(
+    email,
+    passwordHash,
+  );
+}
+
 export async function appendTransaction(t: Transaction): Promise<void> {
   if (backend() === "demo") {
     return (await import("@/lib/data/demo")).appendTransaction(t);

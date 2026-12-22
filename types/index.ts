@@ -7,6 +7,7 @@ export interface AppUser {
   role: Role;
   assignedProjectIds: string[];
   active: boolean;
+  passwordHash?: string;
 }
 
 export interface Project {

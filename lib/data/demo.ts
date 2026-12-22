@@ -34,6 +34,16 @@ export async function appendTransaction(t: Transaction): Promise<void> {
   state.transactions.push(t);
 }
 
+export async function setUserPassword(
+  email: string,
+  passwordHash: string,
+): Promise<boolean> {
+  const u = state.users.find((x) => x.email.toLowerCase() === email.toLowerCase());
+  if (!u) return false;
+  u.passwordHash = passwordHash;
+  return true;
+}
+
 export async function updateProjectRow(
   projectId: string,
   patch: Partial<Project>,

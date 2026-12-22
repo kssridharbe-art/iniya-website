@@ -1,5 +1,6 @@
 import { isConfigured } from "@/lib/env";
 import { googleAuthEnabled } from "@/lib/auth/google-oauth";
+import { PasswordLoginForm } from "@/components/PasswordLoginForm";
 
 const ERROR_TEXT: Record<string, string> = {
   not_configured:
@@ -121,7 +122,8 @@ export default async function LoginPage({
 
           {process.env.DEMO_MODE === "1" ? (
             <div className="mt-8 space-y-3">
-              <a className="btn btn-primary w-full rounded-full py-3" href="/api/auth/demo">
+              <PasswordLoginForm />
+              <a className="btn w-full rounded-full py-3" href="/api/auth/demo">
                 Open demo dashboard
               </a>
               <p className="text-center text-[11px] text-slate-500">
@@ -145,31 +147,38 @@ export default async function LoginPage({
               </p>
             </div>
           ) : (
-            <div className="mt-8 space-y-3">
-              {google && (
-                <a
-                  className="btn w-full rounded-full py-3"
-                  href="/api/auth/google"
-                >
-                  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                    <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.7 9.5 24 9.5z" />
-                    <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" />
-                    <path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.3 0 20 0 24s1 7.7 2.6 10.8l7.8-6.1z" />
-                    <path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2.1 1.4-4.8 2.2-7.7 2.2-6.3 0-11.7-3.7-13.6-9.2l-7.8 6.1C6.5 42.6 14.6 48 24 48z" />
-                  </svg>
-                  Continue with Google
+            <>
+              <PasswordLoginForm />
+
+              <div className="my-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                <span className="h-px flex-1 bg-slate-700" />
+                or
+                <span className="h-px flex-1 bg-slate-700" />
+              </div>
+
+              <div className="space-y-3">
+                {google && (
+                  <a
+                    className="btn w-full rounded-full py-3"
+                    href="/api/auth/google"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.7 9.5 24 9.5z" />
+                      <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" />
+                      <path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.3 0 20 0 24s1 7.7 2.6 10.8l7.8-6.1z" />
+                      <path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2.1 1.4-4.8 2.2-7.7 2.2-6.3 0-11.7-3.7-13.6-9.2l-7.8 6.1C6.5 42.6 14.6 48 24 48z" />
+                    </svg>
+                    Continue with Google
+                  </a>
+                )}
+                <a className="btn w-full rounded-full py-3" href="/api/auth/login">
+                  Continue with Microsoft
                 </a>
-              )}
-              <a
-                className={`btn w-full rounded-full py-3 ${google ? "" : "btn-primary"}`}
-                href="/api/auth/login"
-              >
-                Continue with Microsoft
-              </a>
-              <p className="text-center text-[11px] text-slate-500">
-                Use the email listed for you in the workbook Users sheet.
-              </p>
-            </div>
+                <p className="text-center text-[11px] text-slate-500">
+                  Use the email listed for you in the workbook Users sheet.
+                </p>
+              </div>
+            </>
           )}
 
           <p className="mt-8 text-center text-[11px] text-slate-500">

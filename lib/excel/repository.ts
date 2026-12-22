@@ -112,6 +112,7 @@ export async function getUsers(): Promise<AppUser[]> {
         .map((s) => s.trim())
         .filter(Boolean),
       active: str(v[5]).toLowerCase() !== "no",
+      passwordHash: str(v[6]),
     }))
     .filter((u) => u.email);
 }
@@ -141,6 +142,31 @@ export function transactionToRow(t: Transaction): unknown[] {
 export async function appendTransaction(t: Transaction): Promise<void> {
   await serializeWrite(async () => {
     await appendTableRow("tblTransactions", transactionToRow(t));
+  });
+}
+
+export async function setUserPassword(
+  email: string,
+  passwordHash: string,
+): Promise<boolean> {
+  return serializeWrite(async () => {
+    const rows = await readTableRows("tblUsers");
+    const hit = rows.find(
+      (r) => str(r.values[2]).toLowerCase() === email.toLowerCase(),
+    );
+    if (!hit) return false;
+    const v = hit.values;
+    const updated = [
+      str(v[0]),
+      str(v[1]),
+      str(v[2]),
+      str(v[3]),
+      str(v[4]),
+      str(v[5]),
+      passwordHash,
+    ];
+    await updateTableRow("tblUsers", hit.index, updated);
+    return true;
   });
 }
 
