@@ -1,5 +1,5 @@
-﻿import { requireUser } from "@/lib/auth/current-user";
-import { Shell } from "@/components/Shell";
+import { requireUser } from "@/lib/auth/current-user";
+import { AppShell } from "@/components/AppShell";
 import { getCategories, getProjects } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { EntryForm } from "@/components/EntryForm";
@@ -11,9 +11,9 @@ export default async function NewTransactionPage() {
 
   if (!isConfigured()) {
     return (
-      <Shell user={user} active="/transactions/new">
+      <AppShell user={user} projects={[]} title="Add Entry">
         <div className="card">Workbook not connected.</div>
-      </Shell>
+      </AppShell>
     );
   }
 
@@ -36,22 +36,23 @@ export default async function NewTransactionPage() {
 
   if (loadError) {
     return (
-      <Shell user={user} active="/transactions/new">
+      <AppShell user={user} projects={[]} title="Add Entry">
         <div className="card" style={{ borderColor: "var(--bad)" }}>
           Could not read projects and categories from the workbook.
         </div>
-      </Shell>
+      </AppShell>
     );
   }
 
   return (
-    <Shell user={user} active="/transactions/new">
+    <AppShell user={user} projects={projects} title="Add Entry">
+      <h1 className="mb-3 text-2xl font-bold text-white">Add Entry</h1>
       <EntryForm
         projects={projects.map((p) => ({ id: p.projectId, name: p.projectName }))}
         categories={categories
           .filter((c) => c.active)
           .map((c) => ({ name: c.categoryName, type: c.transactionType }))}
       />
-    </Shell>
+    </AppShell>
   );
 }
