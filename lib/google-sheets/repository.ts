@@ -167,7 +167,7 @@ export async function appendTransaction(t: Transaction): Promise<void> {
 }
 
 export async function getSplits(): Promise<Split[]> {
-  const rows = await getValues("Splits!A2:G");
+  const rows = await getValues("Splits!A2:H");
   return rows
     .map((v) => ({
       splitId: str(v[0]),
@@ -177,29 +177,54 @@ export async function getSplits(): Promise<Split[]> {
       reason: str(v[4]),
       enteredBy: str(v[5]),
       enteredAt: str(v[6]),
+      remarks: str(v[7]),
     }))
     .filter((s) => s.splitId && s.transactionId);
 }
 
 export async function appendSplit(s: Split): Promise<void> {
   await serializeWrite(async () => {
-    const header = await getValues("Splits!A1:G1");
+    const header = await getValues("Splits!A1:H1");
     if (!header.length || !str(header[0]?.[0])) {
-      await updateValues("Splits!A1:G1", [
+      await updateValues("Splits!A1:H1", [
         [
           "Split ID",
           "Transaction ID",
           "Payee",
           "Amount (INR)",
-          "Reason / Remarks",
+          "Reason",
           "Entered By",
           "Entered At",
+          "Remarks",
         ],
       ]);
     }
-    await appendValues("Splits!A:G", [
-      [s.splitId, s.transactionId, s.payee, s.amount, s.reason, s.enteredBy, s.enteredAt],
+    await appendValues("Splits!A:H", [
+      [
+        s.splitId,
+        s.transactionId,
+        s.payee,
+        s.amount,
+        s.reason,
+        s.enteredBy,
+        s.enteredAt,
+        s.remarks,
+      ],
     ]);
+  });
+}
+
+export async function updateSplitRemarks(
+  splitId: string,
+  remarks: string,
+): Promise<boolean> {
+  return serializeWrite(async () => {
+    const rows = await getValues("Splits!A2:H");
+    const idx = rows.findIndex((r) => str(r[0]) === splitId);
+    if (idx === -1) return false;
+    // +2: header row plus 1-based row numbering.
+    await updateValues(`Splits!H${idx + 2}`, [[remarks]]);
+    return true;
   });
 }
 

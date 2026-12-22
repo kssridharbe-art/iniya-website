@@ -30,8 +30,12 @@ function SplitPanel({
   const [payee, setPayee] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [remarks, setRemarks] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const [savingRemarks, setSavingRemarks] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -68,6 +72,7 @@ function SplitPanel({
           payee,
           amount: Number(amount),
           reason,
+          remarks,
         }),
       });
       const json = await res.json();
@@ -78,6 +83,7 @@ function SplitPanel({
       setPayee("");
       setAmount("");
       setReason("");
+      setRemarks("");
       await load();
       onChanged();
     } catch {
@@ -100,13 +106,70 @@ function SplitPanel({
       {(splits ?? []).map((s) => (
         <div
           key={s.splitId}
-          className="flex items-start justify-between gap-2 border-b border-[#1b2637] py-1.5 text-[11px] last:border-0"
+          className="border-b border-[#1b2637] py-1.5 text-[11px] last:border-0"
         >
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-slate-200">{s.payee || "—"}</p>
-            {s.reason && <p className="truncate text-slate-500">{s.reason}</p>}
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-slate-200">
+                {s.payee || "—"}
+              </p>
+              {s.reason && <p className="truncate text-slate-500">{s.reason}</p>}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <p className="tabular font-bold text-slate-200">{rs(s.amount)}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(editing === s.splitId ? null : s.splitId);
+                  setEditText(s.remarks ?? "");
+                }}
+                className="rounded border border-[#22304a] px-1.5 py-0.5 text-[10px] text-slate-400"
+              >
+                {editing === s.splitId ? "Cancel" : "Remark"}
+              </button>
+            </div>
           </div>
-          <p className="tabular shrink-0 font-bold text-slate-200">{rs(s.amount)}</p>
+
+          {editing === s.splitId ? (
+            <div className="mt-1.5 flex gap-1.5">
+              <input
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                placeholder="Remark for this split"
+                className="min-w-0 flex-1 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+              />
+              <button
+                type="button"
+                disabled={savingRemarks}
+                onClick={async () => {
+                  setSavingRemarks(true);
+                  try {
+                    const res = await fetch("/api/splits", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        splitId: s.splitId,
+                        remarks: editText,
+                      }),
+                    });
+                    if (res.ok) {
+                      setEditing(null);
+                      await load();
+                    }
+                  } finally {
+                    setSavingRemarks(false);
+                  }
+                }}
+                className="rounded-md bg-emerald-500 px-2 py-1.5 text-[11px] font-semibold text-[#0a1019] disabled:opacity-50"
+              >
+                {savingRemarks ? "…" : "Save"}
+              </button>
+            </div>
+          ) : (
+            s.remarks && (
+              <p className="mt-0.5 truncate text-slate-500">“{s.remarks}”</p>
+            )
+          )}
         </div>
       ))}
 
@@ -144,7 +207,13 @@ function SplitPanel({
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Why paid / remarks"
+          placeholder="Why paid"
+          className="w-full rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+        />
+        <input
+          value={remarks}
+          onChange={(e) => setRemarks(e.target.value)}
+          placeholder="Remarks (optional)"
           className="w-full rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
         />
         <button

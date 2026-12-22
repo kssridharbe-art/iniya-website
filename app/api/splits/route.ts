@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, canAccessProject, canWrite } from "@/lib/auth/current-user";
-import { appendSplit, getSplits, getTransactions } from "@/lib/data";
+import { appendSplit, getSplits, getTransactions, updateSplitRemarks } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import type { Split } from "@/types";
 
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
     payee?: string;
     amount?: number;
     reason?: string;
+    remarks?: string;
   };
   try {
     body = await request.json();
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
   const transactionId = (body.transactionId ?? "").trim();
   const payee = (body.payee ?? "").trim();
   const reason = (body.reason ?? "").trim();
+  const remarks = (body.remarks ?? "").trim();
   const amount = Number(body.amount ?? 0);
 
   if (!transactionId) {
@@ -92,6 +94,7 @@ export async function POST(request: Request) {
       payee,
       amount,
       reason,
+      remarks,
       enteredBy: user.email,
       enteredAt: new Date().toISOString(),
     };
@@ -102,6 +105,44 @@ export async function POST(request: Request) {
     console.error("Split write failed", e);
     return NextResponse.json(
       { error: "Could not write the split to the workbook" },
+      { status: 502 },
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!canWrite(user)) {
+    return NextResponse.json({ error: "You cannot edit splits" }, { status: 403 });
+  }
+  if (!isConfigured()) {
+    return NextResponse.json({ error: "Workbook not configured" }, { status: 503 });
+  }
+
+  let body: { splitId?: string; remarks?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  }
+
+  const splitId = (body.splitId ?? "").trim();
+  const remarks = (body.remarks ?? "").trim();
+  if (!splitId) {
+    return NextResponse.json({ error: "splitId is required" }, { status: 400 });
+  }
+
+  try {
+    const ok = await updateSplitRemarks(splitId, remarks);
+    if (!ok) {
+      return NextResponse.json({ error: "Split not found" }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    console.error("Split remarks update failed", e);
+    return NextResponse.json(
+      { error: "Could not update the split remarks" },
       { status: 502 },
     );
   }

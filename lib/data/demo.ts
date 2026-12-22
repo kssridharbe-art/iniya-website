@@ -53,6 +53,16 @@ export async function appendSplit(s: Split): Promise<void> {
   state.splits.push(s);
 }
 
+export async function updateSplitRemarks(
+  splitId: string,
+  remarks: string,
+): Promise<boolean> {
+  const s = state.splits.find((x) => x.splitId === splitId);
+  if (!s) return false;
+  s.remarks = remarks;
+  return true;
+}
+
 export async function updateProjectRow(
   projectId: string,
   patch: Partial<Project>,

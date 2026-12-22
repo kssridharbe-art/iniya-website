@@ -118,6 +118,22 @@ export async function appendSplit(s: Split): Promise<void> {
   throw new Error("Splits are only supported on the Google Sheets backend");
 }
 
+export async function updateSplitRemarks(
+  splitId: string,
+  remarks: string,
+): Promise<boolean> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).updateSplitRemarks(splitId, remarks);
+  }
+  if (backend() === "google") {
+    return (await import("@/lib/google-sheets/repository")).updateSplitRemarks(
+      splitId,
+      remarks,
+    );
+  }
+  throw new Error("Splits are only supported on the Google Sheets backend");
+}
+
 export async function appendTransaction(t: Transaction): Promise<void> {
   if (backend() === "demo") {
     return (await import("@/lib/data/demo")).appendTransaction(t);

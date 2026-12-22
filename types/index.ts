@@ -51,6 +51,7 @@ export interface Split {
   payee: string;
   amount: number;
   reason: string;
+  remarks: string;
   enteredBy: string;
   enteredAt: string;
 }
