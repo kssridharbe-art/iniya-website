@@ -3,6 +3,7 @@
   Category,
   CompanySummary,
   Project,
+  Split,
   Transaction,
 } from "@/types";
 
@@ -95,6 +96,26 @@ export async function setUserPassword(
     email,
     passwordHash,
   );
+}
+
+export async function getSplits(): Promise<Split[]> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).getSplits();
+  }
+  if (backend() === "google") {
+    return (await import("@/lib/google-sheets/repository")).getSplits();
+  }
+  return [];
+}
+
+export async function appendSplit(s: Split): Promise<void> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).appendSplit(s);
+  }
+  if (backend() === "google") {
+    return (await import("@/lib/google-sheets/repository")).appendSplit(s);
+  }
+  throw new Error("Splits are only supported on the Google Sheets backend");
 }
 
 export async function appendTransaction(t: Transaction): Promise<void> {

@@ -1,5 +1,5 @@
 import mock from "@/lib/data/mock-data.json";
-import type { AppUser, Category, Project, Transaction } from "@/types";
+import type { AppUser, Category, Project, Split, Transaction } from "@/types";
 
 /**
  * Demo mode: serves the snapshot of the real workbook (exported 2026-12-22)
@@ -12,6 +12,7 @@ const state = {
   categories: mock.categories as Category[],
   users: mock.users as AppUser[],
   transactions: JSON.parse(JSON.stringify(mock.transactions)) as Transaction[],
+  splits: [] as Split[],
 };
 
 export async function getProjects(): Promise<Project[]> {
@@ -42,6 +43,14 @@ export async function setUserPassword(
   if (!u) return false;
   u.passwordHash = passwordHash;
   return true;
+}
+
+export async function getSplits(): Promise<Split[]> {
+  return state.splits;
+}
+
+export async function appendSplit(s: Split): Promise<void> {
+  state.splits.push(s);
 }
 
 export async function updateProjectRow(

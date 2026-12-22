@@ -168,3 +168,23 @@ workbook `Users` sheet.
 
 `DEMO_MODE=1` serves the workbook snapshot in `lib/data/mock-data.json`.
 Demo login: `admin@anitha.local` / `anitha1234`.
+
+---
+
+## Sub-splits inside one payment
+
+A single transaction can be broken into parts, each with its own payee, amount
+and reason.
+
+- New sheet tab `Splits` with header `Split ID | Transaction ID | Payee | Amount (INR) | Reason / Remarks | Entered By | Entered At`.
+- The tab and its header are created automatically on the first split.
+- `GET /api/splits?transactionId=...` returns the splits for one payment.
+- `POST /api/splits` adds one. It refuses a split that would push the total
+  above the parent payment amount, and returns how much is left to allocate.
+- In the UI: project dashboard -> Expenses by category -> tap a category -> tap
+  a payment -> the sub-split panel opens with the existing splits, the
+  allocated / remaining line, and a small form to add another.
+
+The parent transaction row is never modified; splits are additive rows keyed by
+Transaction ID. Category totals still come from the parent rows, so nothing
+double-counts.

@@ -4,6 +4,7 @@ import type {
   Category,
   Project,
   Role,
+  Split,
   Transaction,
   TransactionType,
 } from "@/types";
@@ -162,6 +163,43 @@ export function serializeWrite<T>(task: () => Promise<T>): Promise<T> {
 export async function appendTransaction(t: Transaction): Promise<void> {
   await serializeWrite(async () => {
     await appendValues("Transactions!A:Q", [transactionToRow(t)]);
+  });
+}
+
+export async function getSplits(): Promise<Split[]> {
+  const rows = await getValues("Splits!A2:G");
+  return rows
+    .map((v) => ({
+      splitId: str(v[0]),
+      transactionId: str(v[1]),
+      payee: str(v[2]),
+      amount: num(v[3]) ?? 0,
+      reason: str(v[4]),
+      enteredBy: str(v[5]),
+      enteredAt: str(v[6]),
+    }))
+    .filter((s) => s.splitId && s.transactionId);
+}
+
+export async function appendSplit(s: Split): Promise<void> {
+  await serializeWrite(async () => {
+    const header = await getValues("Splits!A1:G1");
+    if (!header.length || !str(header[0]?.[0])) {
+      await updateValues("Splits!A1:G1", [
+        [
+          "Split ID",
+          "Transaction ID",
+          "Payee",
+          "Amount (INR)",
+          "Reason / Remarks",
+          "Entered By",
+          "Entered At",
+        ],
+      ]);
+    }
+    await appendValues("Splits!A:G", [
+      [s.splitId, s.transactionId, s.payee, s.amount, s.reason, s.enteredBy, s.enteredAt],
+    ]);
   });
 }
 

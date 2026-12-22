@@ -45,6 +45,16 @@ export interface Transaction {
   reviewStatus: string;
 }
 
+export interface Split {
+  splitId: string;
+  transactionId: string;
+  payee: string;
+  amount: number;
+  reason: string;
+  enteredBy: string;
+  enteredAt: string;
+}
+
 export interface Category {
   categoryId: string;
   transactionType: TransactionType;

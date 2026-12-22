@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { rs } from "@/lib/format";
-import type { Transaction } from "@/types";
+import type { Split, Transaction } from "@/types";
 
 /**
  * Category rows that expand on tap to show the split behind the total:
  * every transaction under that category, with payee, amount and remarks.
+ * Each transaction can itself expand to show (and add) sub-splits.
  */
 function noteFor(t: Transaction): string {
   const desc = (t.description ?? "").trim();
@@ -17,6 +18,152 @@ function noteFor(t: Transaction): string {
   return "";
 }
 
+function SplitPanel({
+  transaction,
+  onChanged,
+}: {
+  transaction: Transaction;
+  onChanged: () => void;
+}) {
+  const [splits, setSplits] = useState<Split[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [payee, setPayee] = useState("");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const res = await fetch(
+        `/api/splits?transactionId=${encodeURIComponent(transaction.transactionId)}`,
+      );
+      const json = await res.json();
+      setSplits(json.splits ?? []);
+    } catch {
+      setSplits([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (splits === null && !loading) {
+    void load();
+  }
+
+  const allocated = (splits ?? []).reduce((s, x) => s + x.amount, 0);
+  const remaining = transaction.amount - allocated;
+
+  async function addSplit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/splits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          transactionId: transaction.transactionId,
+          payee,
+          amount: Number(amount),
+          reason,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error ?? "Could not save the split");
+        return;
+      }
+      setPayee("");
+      setAmount("");
+      setReason("");
+      await load();
+      onChanged();
+    } catch {
+      setError("Network error. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mb-2 ml-3 rounded-lg border border-[#22304a] bg-[#0b1220] p-2.5">
+      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+        Sub-splits of this payment
+      </p>
+
+      {loading && splits === null && (
+        <p className="text-[11px] text-slate-500">Loading…</p>
+      )}
+
+      {(splits ?? []).map((s) => (
+        <div
+          key={s.splitId}
+          className="flex items-start justify-between gap-2 border-b border-[#1b2637] py-1.5 text-[11px] last:border-0"
+        >
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-slate-200">{s.payee || "—"}</p>
+            {s.reason && <p className="truncate text-slate-500">{s.reason}</p>}
+          </div>
+          <p className="tabular shrink-0 font-bold text-slate-200">{rs(s.amount)}</p>
+        </div>
+      ))}
+
+      {(splits ?? []).length === 0 && !loading && (
+        <p className="text-[11px] text-slate-500">
+          No sub-splits yet. This payment is one lump sum.
+        </p>
+      )}
+
+      <p className="mt-1.5 text-[10px] text-slate-500">
+        Allocated {rs(allocated)} of {rs(transaction.amount)} ·{" "}
+        <b className={remaining > 0 ? "text-amber-300" : "text-emerald-300"}>
+          {rs(remaining)} left
+        </b>
+      </p>
+
+      <form onSubmit={addSplit} className="mt-2 space-y-1.5">
+        <div className="flex gap-1.5">
+          <input
+            value={payee}
+            onChange={(e) => setPayee(e.target.value)}
+            placeholder="Paid to"
+            className="min-w-0 flex-1 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+          />
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            type="number"
+            min="1"
+            inputMode="numeric"
+            placeholder="₹"
+            className="w-24 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+          />
+        </div>
+        <input
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Why paid / remarks"
+          className="w-full rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+        />
+        <button
+          type="submit"
+          disabled={saving || !amount}
+          className="w-full rounded-md bg-emerald-500 px-2 py-1.5 text-[11px] font-semibold text-[#0a1019] disabled:opacity-50"
+        >
+          {saving ? "Saving…" : "Add split"}
+        </button>
+        {error && (
+          <p className="text-[11px]" style={{ color: "var(--bad)" }}>
+            {error}
+          </p>
+        )}
+      </form>
+    </div>
+  );
+}
+
 export function CategoryBreakdown({
   byCategory,
   transactions,
@@ -25,6 +172,7 @@ export function CategoryBreakdown({
   transactions: Transaction[];
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [openTx, setOpenTx] = useState<string | null>(null);
 
   return (
     <section className="rounded-2xl border border-[#1b2637] bg-[#0b1220] p-4">
@@ -32,7 +180,8 @@ export function CategoryBreakdown({
         Expenses by category
       </h3>
       <p className="mb-3 text-[11px] text-slate-500">
-        Tap a category to see the split: who was paid, how much, and the remarks.
+        Tap a category to see the split. Tap a payment inside it to see or add
+        its sub-splits.
       </p>
 
       {byCategory.map((c) => {
@@ -76,33 +225,47 @@ export function CategoryBreakdown({
                 <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   {rows.length} entries · {rs(c.amount)}
                 </p>
-                {rows.map((t) => (
-                  <div
-                    key={t.transactionId}
-                    className="flex items-start justify-between gap-3 border-b border-[#1b2637] px-1 py-2 text-[11px] last:border-0"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-200">
-                        {t.payeeOrCustomer || "—"}
-                        <span className="ml-2 font-normal text-slate-500">
-                          {t.transactionDate}
-                        </span>
-                      </p>
-                      {noteFor(t) && (
-                        <p className="truncate text-slate-500">{noteFor(t)}</p>
-                      )}
-                      <p className="truncate text-[10px] text-slate-600">
-                        {t.transactionId}
-                        {t.paymentMode && t.paymentMode !== "Unknown"
-                          ? ` · ${t.paymentMode}`
-                          : ""}
-                      </p>
+                {rows.map((t) => {
+                  const txOpen = openTx === t.transactionId;
+                  return (
+                    <div key={t.transactionId}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenTx(txOpen ? null : t.transactionId)
+                        }
+                        className="flex w-full items-start justify-between gap-3 border-b border-[#1b2637] px-1 py-2 text-left text-[11px] last:border-0 hover:bg-white/5"
+                        aria-expanded={txOpen}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-200">
+                            {t.payeeOrCustomer || "—"}
+                            <span className="ml-2 font-normal text-slate-500">
+                              {t.transactionDate}
+                            </span>
+                          </p>
+                          {noteFor(t) && (
+                            <p className="truncate text-slate-500">{noteFor(t)}</p>
+                          )}
+                          <p className="truncate text-[10px] text-slate-600">
+                            {t.transactionId}
+                            {t.paymentMode && t.paymentMode !== "Unknown"
+                              ? ` · ${t.paymentMode}`
+                              : ""}
+                          </p>
+                        </div>
+                        <p className="tabular shrink-0 font-bold text-slate-200">
+                          {rs(t.amount)}
+                          <span className="ml-1 text-slate-500">
+                            {txOpen ? "▾" : "▸"}
+                          </span>
+                        </p>
+                      </button>
+
+                      {txOpen && <SplitPanel transaction={t} onChanged={() => {}} />}
                     </div>
-                    <p className="tabular shrink-0 font-bold text-slate-200">
-                      {rs(t.amount)}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
