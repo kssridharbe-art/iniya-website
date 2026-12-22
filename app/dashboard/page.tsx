@@ -1,7 +1,7 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireUser } from "@/lib/auth/current-user";
 import { Shell } from "@/components/Shell";
-import { getProjects, getTransactions, summarize } from "@/lib/excel/repository";
+import { getProjects, getTransactions, summarize } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { rs, pct } from "@/lib/format";
 
@@ -93,10 +93,10 @@ export default async function DashboardPage() {
               <span className="muted text-xs">{p.project.projectStatus}</span>
             </div>
             <p className="muted text-xs">
-              {p.project.client} · {p.project.location}
+              {p.project.client} Â· {p.project.location}
             </p>
 
-            <p className="muted mt-3 text-xs">Net cash (receipts − expenses)</p>
+            <p className="muted mt-3 text-xs">Net cash (receipts âˆ’ expenses)</p>
             <p
               className="tabular text-2xl font-bold"
               style={{ color: p.netCash < 0 ? "var(--bad)" : "var(--ink)" }}
@@ -157,7 +157,7 @@ export default async function DashboardPage() {
 
             <p className="muted mt-3 text-xs">
               {p.transactionCount} transactions
-              {p.lastActivity ? ` · last entry ${p.lastActivity}` : ""}
+              {p.lastActivity ? ` Â· last entry ${p.lastActivity}` : ""}
             </p>
             <Link
               className="btn mt-3 w-full text-sm"

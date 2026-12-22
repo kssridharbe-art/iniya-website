@@ -47,12 +47,15 @@ export const env = {
 };
 
 export function isConfigured(): boolean {
-  return Boolean(
+  const google =
+    process.env.GOOGLE_SHEET_ID &&
+    process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL &&
+    process.env.GOOGLE_PRIVATE_KEY;
+  const onedrive =
     process.env.MICROSOFT_TENANT_ID &&
-      process.env.MICROSOFT_CLIENT_ID &&
-      process.env.MICROSOFT_CLIENT_SECRET &&
-      process.env.ONEDRIVE_DRIVE_ID &&
-      process.env.ONEDRIVE_WORKBOOK_ITEM_ID &&
-      process.env.APP_SESSION_SECRET,
-  );
+    process.env.MICROSOFT_CLIENT_ID &&
+    process.env.MICROSOFT_CLIENT_SECRET &&
+    process.env.ONEDRIVE_DRIVE_ID &&
+    process.env.ONEDRIVE_WORKBOOK_ITEM_ID;
+  return Boolean((google || onedrive) && process.env.APP_SESSION_SECRET);
 }

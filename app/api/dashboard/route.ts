@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getProjects, getTransactions, summarize } from "@/lib/excel/repository";
+import { getProjects, getTransactions, summarize } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 
 export async function GET() {

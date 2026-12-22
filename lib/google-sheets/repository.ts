@@ -1,0 +1,171 @@
+import { appendValues, getValues, updateValues } from "@/lib/google-sheets/client";
+import type {
+  AppUser,
+  Category,
+  Project,
+  Role,
+  Transaction,
+  TransactionType,
+} from "@/types";
+
+function str(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  return String(v).trim();
+}
+
+function num(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(String(v).replace(/[,₹\s]/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+
+function sheetDate(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "";
+  if (typeof v === "number") {
+    // Sheets serial date: days since 1899-12-30.
+    const ms = Math.round((v - 25569) * 86400 * 1000);
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  const s = String(v).trim();
+  const iso = s.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  return s;
+}
+
+// Rows come back without the header row because we read from row 2 down.
+export async function getProjects(): Promise<Project[]> {
+  const rows = await getValues("Projects!A2:J");
+  return rows
+    .map((v) => ({
+      projectId: str(v[0]),
+      projectName: str(v[1]),
+      client: str(v[2]),
+      location: str(v[3]),
+      contractValue: num(v[4]),
+      approvedBudget: num(v[5]),
+      startDate: sheetDate(v[6]),
+      targetCompletion: sheetDate(v[7]),
+      projectStatus: str(v[8]),
+      notes: str(v[9]),
+    }))
+    .filter((p) => p.projectId);
+}
+
+export async function getTransactions(): Promise<Transaction[]> {
+  const rows = await getValues("Transactions!A2:Q");
+  return rows
+    .map((v) => ({
+      transactionId: str(v[0]),
+      transactionDate: sheetDate(v[1]),
+      projectId: str(v[2]),
+      projectName: str(v[3]),
+      transactionType: (str(v[4]) === "Income" ? "Income" : "Expense") as TransactionType,
+      category: str(v[5]),
+      payeeOrCustomer: str(v[6]),
+      description: str(v[7]),
+      amount: num(v[8]) ?? 0,
+      paymentMode: str(v[9]),
+      paymentStatus: str(v[10]),
+      enteredBy: str(v[11]),
+      billProofLink: str(v[12]),
+      remarks: str(v[13]),
+      sourceSheet: str(v[14]),
+      sourceCell: str(v[15]),
+      reviewStatus: str(v[16]),
+    }))
+    .filter((t) => t.transactionId);
+}
+
+export async function getCategories(): Promise<Category[]> {
+  const rows = await getValues("Categories!A2:D");
+  return rows
+    .map((v) => ({
+      categoryId: str(v[0]),
+      transactionType: (str(v[1]) === "Income" ? "Income" : "Expense") as TransactionType,
+      categoryName: str(v[2]),
+      active: str(v[3]).toLowerCase() !== "no",
+    }))
+    .filter((c) => c.categoryName);
+}
+
+export async function getUsers(): Promise<AppUser[]> {
+  const rows = await getValues("Users!A2:F");
+  return rows
+    .map((v) => ({
+      userId: str(v[0]),
+      fullName: str(v[1]),
+      email: str(v[2]).toLowerCase(),
+      role: (str(v[3]) || "Site Engineer") as Role,
+      assignedProjectIds: str(v[4])
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      active: str(v[5]).toLowerCase() !== "no",
+    }))
+    .filter((u) => u.email);
+}
+
+export function transactionToRow(t: Transaction): unknown[] {
+  return [
+    t.transactionId,
+    t.transactionDate,
+    t.projectId,
+    t.projectName,
+    t.transactionType,
+    t.category,
+    t.payeeOrCustomer,
+    t.description,
+    t.amount,
+    t.paymentMode,
+    t.paymentStatus,
+    t.enteredBy,
+    t.billProofLink,
+    t.remarks,
+    t.sourceSheet,
+    t.sourceCell,
+    t.reviewStatus,
+  ];
+}
+
+let writeChain: Promise<unknown> = Promise.resolve();
+
+export function serializeWrite<T>(task: () => Promise<T>): Promise<T> {
+  const run = writeChain.then(task, task);
+  writeChain = run.catch(() => undefined);
+  return run;
+}
+
+export async function appendTransaction(t: Transaction): Promise<void> {
+  await serializeWrite(async () => {
+    await appendValues("Transactions!A:Q", [transactionToRow(t)]);
+  });
+}
+
+export async function updateProjectRow(
+  projectId: string,
+  patch: Partial<Project>,
+): Promise<void> {
+  await serializeWrite(async () => {
+    const rows = await getValues("Projects!A2:J");
+    const idx = rows.findIndex((r) => str(r[0]) === projectId);
+    if (idx === -1) throw new Error(`Project ${projectId} not found`);
+
+    const v = rows[idx] as unknown[];
+    const merged = [
+      str(v[0]),
+      str(v[1]),
+      patch.client ?? str(v[2]),
+      str(v[3]),
+      patch.contractValue ?? (num(v[4]) ?? ""),
+      patch.approvedBudget ?? (num(v[5]) ?? ""),
+      patch.startDate ?? sheetDate(v[6]),
+      patch.targetCompletion ?? sheetDate(v[7]),
+      patch.projectStatus ?? str(v[8]),
+      patch.notes ?? str(v[9]),
+    ];
+    // +2: header row plus 1-based row numbering.
+    await updateValues(`Projects!A${idx + 2}:J${idx + 2}`, [merged]);
+  });
+}

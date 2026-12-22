@@ -1,6 +1,6 @@
-import { requireUser, canAccessProject } from "@/lib/auth/current-user";
+﻿import { requireUser, canAccessProject } from "@/lib/auth/current-user";
 import { Shell } from "@/components/Shell";
-import { getTransactions } from "@/lib/excel/repository";
+import { getTransactions } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { rs } from "@/lib/format";
 
@@ -48,15 +48,15 @@ export default async function TransactionsPage() {
             >
               <div>
                 <p className="font-semibold">
-                  {t.transactionDate} · {t.projectName}
+                  {t.transactionDate} Â· {t.projectName}
                 </p>
                 <p className="muted text-xs">
                   {t.transactionType}: {t.category}
-                  {t.payeeOrCustomer ? ` · ${t.payeeOrCustomer}` : ""}
-                  {t.description ? ` · ${t.description}` : ""}
+                  {t.payeeOrCustomer ? ` Â· ${t.payeeOrCustomer}` : ""}
+                  {t.description ? ` Â· ${t.description}` : ""}
                 </p>
                 <p className="muted text-xs">
-                  {t.transactionId} · {t.reviewStatus}
+                  {t.transactionId} Â· {t.reviewStatus}
                 </p>
               </div>
               <p
@@ -65,7 +65,7 @@ export default async function TransactionsPage() {
                   color: t.transactionType === "Income" ? "var(--good)" : "var(--ink)",
                 }}
               >
-                {t.transactionType === "Income" ? "+" : "−"}
+                {t.transactionType === "Income" ? "+" : "âˆ’"}
                 {rs(t.amount)}
               </p>
             </div>

@@ -1,6 +1,6 @@
-import { requireUser } from "@/lib/auth/current-user";
+﻿import { requireUser } from "@/lib/auth/current-user";
 import { Shell } from "@/components/Shell";
-import { getCategories, getProjects } from "@/lib/excel/repository";
+import { getCategories, getProjects } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { EntryForm } from "@/components/EntryForm";
 

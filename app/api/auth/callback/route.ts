@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import {
   consumeOAuthState,
   exchangeCodeForToken,
   fetchProfile,
 } from "@/lib/auth/entra";
 import { createSessionToken, sessionCookie } from "@/lib/auth/session";
-import { getUsers } from "@/lib/excel/repository";
+import { getUsers } from "@/lib/data";
 import { env } from "@/lib/env";
 import type { AppUser } from "@/types";
 

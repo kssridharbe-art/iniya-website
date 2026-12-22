@@ -1,7 +1,7 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireUser, canManageProjects } from "@/lib/auth/current-user";
 import { Shell } from "@/components/Shell";
-import { getProjects, getTransactions, summarize } from "@/lib/excel/repository";
+import { getProjects, getTransactions, summarize } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { rs, pct } from "@/lib/format";
 
@@ -47,7 +47,7 @@ export default async function ProjectsPage() {
                   <span className="muted text-xs">{p.project.projectId}</span>
                 </div>
                 <p className="muted text-xs">
-                  {p.project.client} · {p.project.location}
+                  {p.project.client} Â· {p.project.location}
                 </p>
                 <div className="mt-2 text-sm">
                   <p>

@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getCurrentUser, canManageProjects } from "@/lib/auth/current-user";
-import { getProjects, getTransactions, summarize } from "@/lib/excel/repository";
+import { getProjects, getTransactions, summarize } from "@/lib/data";
 import { projectUpdateSchema } from "@/lib/validation/schemas";
 import { isConfigured } from "@/lib/env";
 
@@ -47,27 +47,15 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const { updateTableRow, readTableRows } = await import("@/lib/excel/workbook");
-    const rows = await readTableRows("tblProjects");
-    const hit = rows.find((r) => String(r.values[0]).trim() === parsed.data.projectId);
-    if (!hit) return NextResponse.json({ error: "Project not found" }, { status: 404 });
-
-    const v = hit.values;
-    const updated = [
-      String(v[0] ?? ""),
-      String(v[1] ?? ""),
-      parsed.data.client ?? String(v[2] ?? ""),
-      String(v[3] ?? ""),
-      parsed.data.contractValue ?? "",
-      parsed.data.approvedBudget ?? "",
-      parsed.data.startDate ?? String(v[6] ?? ""),
-      parsed.data.targetCompletion ?? String(v[7] ?? ""),
-      parsed.data.projectStatus ?? String(v[8] ?? ""),
-      parsed.data.notes ?? String(v[9] ?? ""),
-    ];
-    const { serializeWrite } = await import("@/lib/excel/workbook");
-    await serializeWrite(async () => {
-      await updateTableRow("tblProjects", hit.index, updated);
+    const { updateProject } = await import("@/lib/data");
+    await updateProject(parsed.data.projectId, {
+      client: parsed.data.client,
+      contractValue: parsed.data.contractValue,
+      approvedBudget: parsed.data.approvedBudget,
+      startDate: parsed.data.startDate,
+      targetCompletion: parsed.data.targetCompletion,
+      projectStatus: parsed.data.projectStatus,
+      notes: parsed.data.notes,
     });
     return NextResponse.json({ ok: true });
   } catch (e) {
