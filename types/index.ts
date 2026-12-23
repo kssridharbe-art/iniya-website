@@ -1,4 +1,4 @@
-export type Role = "Admin" | "Accountant" | "Site Engineer";
+export type Role = "Admin" | "Accountant" | "Site Engineer" | "Viewer";
 
 export interface AppUser {
   userId: string;

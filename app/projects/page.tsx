@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { getProjects, getTransactions, summarize } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { rs, pct } from "@/lib/format";
+import { NewProjectForm } from "@/components/NewProjectForm";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function ProjectsPage() {
       title="Projects"
     >
       <h1 className="mb-3 text-2xl font-bold text-white">Projects</h1>
+      {canManageProjects(user) && <NewProjectForm />}
       {!summary ? (
         <div className="card" style={{ borderColor: "var(--bad)" }}>
           Could not read projects from the workbook.

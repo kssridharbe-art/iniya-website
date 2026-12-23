@@ -45,6 +45,16 @@ export async function setUserPassword(
   return true;
 }
 
+export async function setUserRole(
+  email: string,
+  role: AppUser["role"],
+): Promise<boolean> {
+  const u = state.users.find((x) => x.email.toLowerCase() === email.toLowerCase());
+  if (!u) return false;
+  u.role = role;
+  return true;
+}
+
 export async function getSplits(): Promise<Split[]> {
   return state.splits;
 }
@@ -61,6 +71,10 @@ export async function updateSplitRemarks(
   if (!s) return false;
   s.remarks = remarks;
   return true;
+}
+
+export async function appendProject(p: Project): Promise<void> {
+  state.projects.push(p);
 }
 
 export async function updateProjectRow(

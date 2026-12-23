@@ -18,17 +18,23 @@ export async function requireUser(): Promise<AppUser> {
 }
 
 /**
- * Every signed-in user can view and edit every project. Role and assigned
- * project IDs are kept for display only.
+ * Access levels:
+ * - Viewer: can see every project, dashboard and documents, but cannot edit.
+ * - Admin / Accountant / Site Engineer: full edit (projects, entries, splits,
+ *   documents, uploads).
  */
 export function canAccessProject(_user: AppUser, _projectId: string): boolean {
   return true;
 }
 
-export function canWrite(_user: AppUser): boolean {
-  return true;
+export function canWrite(user: AppUser): boolean {
+  return user.role !== "Viewer";
 }
 
-export function canManageProjects(_user: AppUser): boolean {
-  return true;
+export function canManageProjects(user: AppUser): boolean {
+  return user.role !== "Viewer";
+}
+
+export function canManageUsers(user: AppUser): boolean {
+  return user.role === "Admin";
 }

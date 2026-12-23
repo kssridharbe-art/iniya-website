@@ -80,10 +80,12 @@ export function ProjectDashboard({
   summary,
   recent,
   transactions,
+  canEdit = true,
 }: {
   summary: ProjectSummary;
   recent: Transaction[];
   transactions: Transaction[];
+  canEdit?: boolean;
 }) {
   const base = summary.project.approvedBudget ?? summary.project.contractValue;
   const used = pct(summary.expenses, base);
@@ -249,6 +251,7 @@ export function ProjectDashboard({
         <CategoryBreakdown
           byCategory={summary.byCategory}
           transactions={transactions}
+          canEdit={canEdit}
         />
       )}
 

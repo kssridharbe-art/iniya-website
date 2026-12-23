@@ -74,10 +74,14 @@ export default async function ProjectDetailPage({
         summary={summary}
         recent={projectRows}
         transactions={allProjectRows}
+        canEdit={canManageProjects(user)}
       />
 
       <div className="mt-4">
-        <ProjectDocuments projectId={projectId} />
+        <ProjectDocuments
+          projectId={projectId}
+          canEdit={canManageProjects(user)}
+        />
       </div>
 
       {canManageProjects(user) && (

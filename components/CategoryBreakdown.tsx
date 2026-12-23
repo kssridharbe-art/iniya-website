@@ -21,9 +21,11 @@ function noteFor(t: Transaction): string {
 function SplitPanel({
   transaction,
   onChanged,
+  canEdit = true,
 }: {
   transaction: Transaction;
   onChanged: () => void;
+  canEdit?: boolean;
 }) {
   const [splits, setSplits] = useState<Split[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -120,44 +122,50 @@ function SplitPanel({
             </div>
           </div>
 
-          <div className="mt-1.5 flex gap-1.5">
-            <input
-              value={editing === s.splitId ? editText : s.remarks ?? ""}
-              onChange={(e) => {
-                setEditing(s.splitId);
-                setEditText(e.target.value);
-              }}
-              placeholder="Remark for this split"
-              aria-label={`Remark for ${s.payee || "split"}`}
-              className="min-w-0 flex-1 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
-            />
-            <button
-              type="button"
-              disabled={savingRemarks}
-              onClick={async () => {
-                setSavingRemarks(true);
-                try {
-                  const res = await fetch("/api/splits", {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      splitId: s.splitId,
-                      remarks: editing === s.splitId ? editText : s.remarks ?? "",
-                    }),
-                  });
-                  if (res.ok) {
-                    setEditing(null);
-                    await load();
+          {canEdit ? (
+            <div className="mt-1.5 flex gap-1.5">
+              <input
+                value={editing === s.splitId ? editText : s.remarks ?? ""}
+                onChange={(e) => {
+                  setEditing(s.splitId);
+                  setEditText(e.target.value);
+                }}
+                placeholder="Remark for this split"
+                aria-label={`Remark for ${s.payee || "split"}`}
+                className="min-w-0 flex-1 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+              />
+              <button
+                type="button"
+                disabled={savingRemarks}
+                onClick={async () => {
+                  setSavingRemarks(true);
+                  try {
+                    const res = await fetch("/api/splits", {
+                      method: "PATCH",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        splitId: s.splitId,
+                        remarks: editing === s.splitId ? editText : s.remarks ?? "",
+                      }),
+                    });
+                    if (res.ok) {
+                      setEditing(null);
+                      await load();
+                    }
+                  } finally {
+                    setSavingRemarks(false);
                   }
-                } finally {
-                  setSavingRemarks(false);
-                }
-              }}
-              className="rounded-md bg-emerald-500 px-2 py-1.5 text-[11px] font-semibold text-[#0a1019] disabled:opacity-50"
-            >
-              {savingRemarks ? "…" : "Save"}
-            </button>
-          </div>
+                }}
+                className="rounded-md bg-emerald-500 px-2 py-1.5 text-[11px] font-semibold text-[#0a1019] disabled:opacity-50"
+              >
+                {savingRemarks ? "…" : "Save"}
+              </button>
+            </div>
+          ) : (
+            <p className="mt-1 truncate text-[11px] text-slate-500">
+              {s.remarks ? `“${s.remarks}”` : "No remark"}
+            </p>
+          )}
         </div>
       ))}
 
@@ -174,6 +182,7 @@ function SplitPanel({
         </b>
       </p>
 
+      {canEdit ? (
       <form onSubmit={addSplit} className="mt-2 space-y-1.5">
         <div className="flex gap-1.5">
           <input
@@ -217,6 +226,11 @@ function SplitPanel({
           </p>
         )}
       </form>
+      ) : (
+        <p className="mt-2 text-[10px] text-slate-500">
+          View only. You cannot add splits.
+        </p>
+      )}
     </div>
   );
 }
@@ -224,9 +238,11 @@ function SplitPanel({
 export function CategoryBreakdown({
   byCategory,
   transactions,
+  canEdit = true,
 }: {
   byCategory: { category: string; amount: number }[];
   transactions: Transaction[];
+  canEdit?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [openTx, setOpenTx] = useState<string | null>(null);
@@ -319,7 +335,13 @@ export function CategoryBreakdown({
                         </p>
                       </button>
 
-                      {txOpen && <SplitPanel transaction={t} onChanged={() => {}} />}
+                      {txOpen && (
+                        <SplitPanel
+                          transaction={t}
+                          onChanged={() => {}}
+                          canEdit={canEdit}
+                        />
+                      )}
                     </div>
                   );
                 })}

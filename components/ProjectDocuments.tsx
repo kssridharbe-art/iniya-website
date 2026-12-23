@@ -76,7 +76,13 @@ function sizeKb(n: number) {
   return `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
-export function ProjectDocuments({ projectId }: { projectId: string }) {
+export function ProjectDocuments({
+  projectId,
+  canEdit = true,
+}: {
+  projectId: string;
+  canEdit?: boolean;
+}) {
   const seed = useMemo(
     () => (PROJECT_DOCUMENTS[projectId] ?? []).map(fromSeed),
     [projectId],
@@ -224,7 +230,7 @@ export function ProjectDocuments({ projectId }: { projectId: string }) {
                   </a>
                 </>
               ) : null}
-              {r.uploaded ? (
+              {r.uploaded && canEdit ? (
                 <button
                   type="button"
                   onClick={() => void onDelete(r.id)}
@@ -244,13 +250,17 @@ export function ProjectDocuments({ projectId }: { projectId: string }) {
     <section className="rounded-2xl border border-[#1b2637] bg-[#0b1220] p-4">
       <div className="mb-1 flex items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white">Documents</h3>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
-        >
-          {showForm ? "Close" : "Upload invoice"}
-        </button>
+        {canEdit ? (
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
+          >
+            {showForm ? "Close" : "Upload invoice"}
+          </button>
+        ) : (
+          <span className="text-[10px] text-slate-500">View only</span>
+        )}
       </div>
       <p className="mb-3 text-[11px] text-slate-500">
         Purchase orders and raised invoices. View opens the file; Download saves

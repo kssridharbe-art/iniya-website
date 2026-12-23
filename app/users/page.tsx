@@ -1,7 +1,8 @@
-import { requireUser } from "@/lib/auth/current-user";
+import { requireUser, canManageUsers } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
 import { getProjects, getUsers } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
+import { RoleSelect } from "@/components/RoleSelect";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,13 @@ export default async function UsersPage() {
               <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                 {u.role}
               </span>
+            </div>
+            <div className="mt-2">
+              <RoleSelect
+                email={u.email}
+                role={u.role}
+                canEdit={canManageUsers(user)}
+              />
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
               <span className="rounded-md border border-[#22304a] px-2 py-0.5 text-slate-400">

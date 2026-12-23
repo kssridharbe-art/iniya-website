@@ -130,6 +130,22 @@ export async function setUserPassword(
   });
 }
 
+export async function setUserRole(
+  email: string,
+  role: Role,
+): Promise<boolean> {
+  return serializeWrite(async () => {
+    const rows = await getValues("Users!A2:G");
+    const idx = rows.findIndex(
+      (r) => str(r[2]).toLowerCase() === email.toLowerCase(),
+    );
+    if (idx === -1) return false;
+    // +2: header row plus 1-based row numbering.
+    await updateValues(`Users!D${idx + 2}`, [[role]]);
+    return true;
+  });
+}
+
 export function transactionToRow(t: Transaction): unknown[] {
   return [
     t.transactionId,
@@ -232,6 +248,25 @@ export async function updateSplitRemarks(
     // +2: header row plus 1-based row numbering.
     await updateValues(`Splits!H${idx + 2}`, [[remarks]]);
     return true;
+  });
+}
+
+export async function appendProject(p: Project): Promise<void> {
+  await serializeWrite(async () => {
+    await appendValues("Projects!A:J", [
+      [
+        p.projectId,
+        p.projectName,
+        p.client,
+        p.location,
+        p.contractValue ?? "",
+        p.approvedBudget ?? "",
+        p.startDate,
+        p.targetCompletion,
+        p.projectStatus,
+        p.notes,
+      ],
+    ]);
   });
 }
 

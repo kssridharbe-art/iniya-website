@@ -17,6 +17,18 @@ export const transactionInputSchema = z.object({
 
 export type TransactionInput = z.infer<typeof transactionInputSchema>;
 
+export const projectCreateSchema = z.object({
+  projectName: z.string().min(1, "Project name is required").max(120),
+  client: z.string().max(120).default(""),
+  location: z.string().max(120).default(""),
+  contractValue: z.coerce.number().nonnegative().nullable().default(null),
+  approvedBudget: z.coerce.number().nonnegative().nullable().default(null),
+  startDate: z.string().max(30).default(""),
+  targetCompletion: z.string().max(30).default(""),
+  projectStatus: z.string().max(40).default("Active"),
+  notes: z.string().max(500).default(""),
+});
+
 export const projectUpdateSchema = z.object({
   projectId: z.string().min(1),
   contractValue: z.coerce.number().nonnegative().nullable(),

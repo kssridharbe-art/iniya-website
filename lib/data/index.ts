@@ -98,6 +98,39 @@ export async function setUserPassword(
   );
 }
 
+export async function setUserRole(
+  email: string,
+  role: AppUser["role"],
+): Promise<boolean> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).setUserRole(email, role);
+  }
+  if (backend() === "google") {
+    return (await import("@/lib/google-sheets/repository")).setUserRole(email, role);
+  }
+  const { readTableRows, updateTableRow, serializeWrite } = await import(
+    "@/lib/excel/workbook"
+  );
+  const rows = await readTableRows("tblUsers");
+  const hit = rows.find(
+    (r) => String(r.values[2]).toLowerCase() === email.toLowerCase(),
+  );
+  if (!hit) return false;
+  const v = hit.values;
+  await serializeWrite(async () => {
+    await updateTableRow("tblUsers", hit.index, [
+      String(v[0] ?? ""),
+      String(v[1] ?? ""),
+      String(v[2] ?? ""),
+      role,
+      String(v[4] ?? ""),
+      String(v[5] ?? ""),
+      String(v[6] ?? ""),
+    ]);
+  });
+  return true;
+}
+
 export async function getSplits(): Promise<Split[]> {
   if (backend() === "demo") {
     return (await import("@/lib/data/demo")).getSplits();
@@ -142,6 +175,30 @@ export async function appendTransaction(t: Transaction): Promise<void> {
     return (await import("@/lib/google-sheets/repository")).appendTransaction(t);
   }
   return (await import("@/lib/excel/repository")).appendTransaction(t);
+}
+
+export async function appendProject(p: Project): Promise<void> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).appendProject(p);
+  }
+  if (backend() === "google") {
+    return (await import("@/lib/google-sheets/repository")).appendProject(p);
+  }
+  const { appendTableRow, serializeWrite } = await import("@/lib/excel/workbook");
+  await serializeWrite(async () => {
+    await appendTableRow("tblProjects", [
+      p.projectId,
+      p.projectName,
+      p.client,
+      p.location,
+      p.contractValue ?? "",
+      p.approvedBudget ?? "",
+      p.startDate,
+      p.targetCompletion,
+      p.projectStatus,
+      p.notes,
+    ]);
+  });
 }
 
 export async function updateProject(
