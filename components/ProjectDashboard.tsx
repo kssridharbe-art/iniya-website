@@ -7,6 +7,7 @@ import { PROJECT_DOCUMENTS, PROJECT_PO, PROJECT_RECEIPTS, documentTotals } from 
 import { PoSection } from "@/components/PoSection";
 import { InvoiceSection } from "@/components/InvoiceSection";
 import { ReceiptsSection } from "@/components/ReceiptsSection";
+import { BalanceSection } from "@/components/BalanceSection";
 
 function Gauge({
   value,
@@ -209,6 +210,17 @@ export function ProjectDashboard({
         <ReceiptsSection
           receipts={receipts}
           invoiced={summary.project.approvedBudget ?? 0}
+        />
+      )}
+
+      {po && invoices.length > 0 && receipts.length > 0 && (
+        <BalanceSection
+          poBasic={po.basic}
+          invoicedBasic={invoices.reduce((s, d) => s + (d.basic ?? 0), 0)}
+          invoicedGst={Math.round(
+            invoices.reduce((s, d) => s + (d.basic ?? 0) * 0.18, 0),
+          )}
+          received={receipts.reduce((s, r) => s + r.amount, 0)}
         />
       )}
 
