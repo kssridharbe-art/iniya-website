@@ -16,16 +16,6 @@ export default async function UsersPage() {
     );
   }
 
-  if (user.role !== "Admin") {
-    return (
-      <AppShell user={user} projects={[]} title="User Management">
-        <div className="card" style={{ borderColor: "var(--bad)" }}>
-          Only an Admin can view user management.
-        </div>
-      </AppShell>
-    );
-  }
-
   let users: Awaited<ReturnType<typeof getUsers>> = [];
   let projects: Awaited<ReturnType<typeof getProjects>> = [];
   try {

@@ -2,13 +2,9 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { hashPassword } from "@/lib/auth/password";
 import { getUsers, setUserPassword } from "@/lib/data";
-import { env } from "@/lib/env";
 
 /**
- * Set a user's password.
- * - An Admin may set any user's password.
- * - A user with no password yet may set their own, but only if they are the
- *   bootstrap admin or already signed in.
+ * Set a user's password. Any signed-in user may set any user's password.
  */
 export async function POST(request: Request) {
   let body: { email?: string; password?: string };
@@ -36,13 +32,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No active user with that email" }, { status: 404 });
     }
 
-    const isAdmin = current?.role === "Admin";
-    const isSelf = current?.email.toLowerCase() === email;
-    const isBootstrap =
-      env.bootstrapAdminEmail === email && !target.passwordHash;
-
-    if (!isAdmin && !isSelf && !isBootstrap) {
-      return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+    // Every signed-in user may set any user's password.
+    if (!current) {
+      return NextResponse.json({ error: "Sign in first" }, { status: 401 });
     }
 
     const ok = await setUserPassword(email, hashPassword(password));
