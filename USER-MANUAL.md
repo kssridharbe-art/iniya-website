@@ -122,6 +122,34 @@ cards and the budget-used gauge.
 The finance cards are stored in the workbook's **Finance** tab. The tab is
 created automatically the first time you save one.
 
+### Uploading and editing documents
+
+In the **Documents** card on a project page:
+
+- **Upload document** — pick Invoice or Purchase order, enter the number, date
+  and amounts, choose the file, then **Save document**.
+- **Edit** on any row — change the number, date, basic or GST. Leave the file
+  empty to keep the current file, or choose a new one to replace it.
+- **Remove** — deletes an uploaded document and its file.
+
+Document details are stored in the workbook's **Documents** tab (including the
+Google Drive file id and link), and the file itself is uploaded to Google
+Drive. Every device sees the same documents. The tab is created automatically
+on the first upload.
+
+Setup for Drive uploads:
+
+1. Enable the **Google Drive API** on the same Google Cloud project as the
+   Sheets API.
+2. Create a folder in Google Drive. A service account has no storage of its own,
+   so the folder has to be created by a person.
+3. Share that folder with the service account email as **Editor**.
+4. Set `GOOGLE_DRIVE_FOLDER_ID` to the folder id (the part after `/folders/` in
+   its URL), then redeploy.
+
+Without `GOOGLE_DRIVE_FOLDER_ID`, uploads fail with a message naming that
+variable rather than silently falling back.
+
 ### Splitting a payment
 
 In the category breakdown you can split one payment into parts, each with its
@@ -195,6 +223,7 @@ Leave Password Hash empty, then have the Admin set the password from the app.
 | Categories | Expense and income categories |
 | Users | Accounts, roles, password hashes |
 | Finance | PO, invoices and receipts per project |
+| Documents | Uploaded PO / invoice metadata, Drive file id and link, and edits to the shipped documents |
 | Splits | Sub-parts of a single payment |
 | Dashboard Data | Live formulas — totals, budget, net cash |
 | Chengalpattu / hosur / thirupur | Original legacy sheets, kept as source records |

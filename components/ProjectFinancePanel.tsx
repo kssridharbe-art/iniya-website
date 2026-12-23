@@ -417,6 +417,35 @@ function InvoicesForm({
   const [number, setNumber] = useState("");
   const [date, setDate] = useState("");
   const [basic, setBasic] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editNumber, setEditNumber] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editBasic, setEditBasic] = useState("");
+
+  function startEdit(r: FinanceInvoice) {
+    setEditId(r.id);
+    setEditNumber(r.number);
+    setEditDate(r.date);
+    setEditBasic(String(r.basic));
+  }
+
+  function saveEdit(id: string) {
+    const basicNum = Number(editBasic) || 0;
+    if (!editNumber.trim() || basicNum <= 0) return;
+    const next = rows.map((r) =>
+      r.id === id
+        ? {
+            ...r,
+            number: editNumber.trim(),
+            date: editDate || r.date,
+            basic: basicNum,
+          }
+        : r,
+    );
+    setRows(next);
+    onSave(next);
+    setEditId(null);
+  }
 
   function add(e: React.FormEvent) {
     e.preventDefault();
@@ -456,24 +485,78 @@ function InvoicesForm({
           Done
         </button>
       </div>
-      {rows.map((r) => (
-        <div
-          key={r.id}
-          className="flex items-center justify-between gap-2 border-b border-[#1b2637] py-1.5 text-[11px]"
-        >
-          <span className="text-slate-200">
-            {r.number} · {r.date}
-          </span>
-          <span className="tabular text-slate-300">{rsPaise(r.basic)}</span>
-          <button
-            type="button"
-            onClick={() => remove(r.id)}
-            className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-400"
+      {rows.map((r) =>
+        editId === r.id ? (
+          <div
+            key={r.id}
+            className="grid gap-2 border-b border-[#1b2637] py-1.5 md:grid-cols-[1fr_auto_auto_auto]"
           >
-            Remove
-          </button>
-        </div>
-      ))}
+            <input
+              value={editNumber}
+              onChange={(e) => setEditNumber(e.target.value)}
+              placeholder="Invoice no"
+              className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+            />
+            <input
+              value={editDate}
+              onChange={(e) => setEditDate(e.target.value)}
+              type="date"
+              className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+            />
+            <input
+              value={editBasic}
+              onChange={(e) => setEditBasic(e.target.value)}
+              type="number"
+              min="0"
+              inputMode="numeric"
+              placeholder="Basic ₹"
+              className="w-28 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+            />
+            <span className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => saveEdit(r.id)}
+                className="rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-semibold text-[#0a1019]"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditId(null)}
+                className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-400"
+              >
+                Cancel
+              </button>
+            </span>
+          </div>
+        ) : (
+          <div
+            key={r.id}
+            className="flex items-center justify-between gap-2 border-b border-[#1b2637] py-1.5 text-[11px]"
+          >
+            <span className="text-slate-200">
+              {r.number} · {r.date}
+            </span>
+            <span className="tabular text-slate-300">{rsPaise(r.basic)}</span>
+            <span className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => startEdit(r)}
+                className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-300"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => remove(r.id)}
+                className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-400"
+              >
+                Remove
+              </button>
+            </span>
+          </div>
+        ),
+      )}
       <form onSubmit={add} className="grid gap-2 pt-1 md:grid-cols-[1fr_auto_auto_auto]">
         <input
           value={number}
@@ -522,6 +605,26 @@ function ReceiptsForm({
   const [rows, setRows] = useState(receipts);
   const [date, setDate] = useState("");
   const [amount, setAmount] = useState("");
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editDate, setEditDate] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+
+  function startEdit(r: FinanceReceipt) {
+    setEditId(r.id);
+    setEditDate(r.date);
+    setEditAmount(String(r.amount));
+  }
+
+  function saveEdit(id: string) {
+    const amt = Number(editAmount) || 0;
+    if (amt <= 0) return;
+    const next = rows.map((r) =>
+      r.id === id ? { ...r, date: editDate || r.date, amount: amt } : r,
+    );
+    setRows(next);
+    onSave(next);
+    setEditId(null);
+  }
 
   function add(e: React.FormEvent) {
     e.preventDefault();
@@ -559,22 +662,70 @@ function ReceiptsForm({
           Done
         </button>
       </div>
-      {rows.map((r) => (
-        <div
-          key={r.id}
-          className="flex items-center justify-between gap-2 border-b border-[#1b2637] py-1.5 text-[11px]"
-        >
-          <span className="text-slate-200">{r.date}</span>
-          <span className="tabular text-slate-300">{rsPaise(r.amount)}</span>
-          <button
-            type="button"
-            onClick={() => remove(r.id)}
-            className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-400"
+      {rows.map((r) =>
+        editId === r.id ? (
+          <div
+            key={r.id}
+            className="grid gap-2 border-b border-[#1b2637] py-1.5 md:grid-cols-[auto_auto_auto]"
           >
-            Remove
-          </button>
-        </div>
-      ))}
+            <input
+              value={editDate}
+              onChange={(e) => setEditDate(e.target.value)}
+              type="date"
+              className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+            />
+            <input
+              value={editAmount}
+              onChange={(e) => setEditAmount(e.target.value)}
+              type="number"
+              min="0"
+              inputMode="numeric"
+              placeholder="Amount ₹"
+              className="w-32 rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1.5 text-[11px] text-slate-200 outline-none focus:border-emerald-400"
+            />
+            <span className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => saveEdit(r.id)}
+                className="rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-semibold text-[#0a1019]"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditId(null)}
+                className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-400"
+              >
+                Cancel
+              </button>
+            </span>
+          </div>
+        ) : (
+          <div
+            key={r.id}
+            className="flex items-center justify-between gap-2 border-b border-[#1b2637] py-1.5 text-[11px]"
+          >
+            <span className="text-slate-200">{r.date}</span>
+            <span className="tabular text-slate-300">{rsPaise(r.amount)}</span>
+            <span className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => startEdit(r)}
+                className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-300"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => remove(r.id)}
+                className="rounded-md border border-[#22304a] px-2 py-0.5 text-[10px] text-slate-400"
+              >
+                Remove
+              </button>
+            </span>
+          </div>
+        ),
+      )}
       <form onSubmit={add} className="grid gap-2 pt-1 md:grid-cols-[auto_auto_auto]">
         <input
           value={date}

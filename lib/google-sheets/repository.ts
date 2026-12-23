@@ -5,6 +5,14 @@ import {
   financeToRows,
   rowsToFinance,
 } from "@/lib/finance-sheet";
+import {
+  DOCUMENTS_COLUMNS,
+  DOCUMENTS_HEADER,
+  DOCUMENTS_RANGE,
+  documentToRow,
+  rowToDocument,
+  type StoredDocument,
+} from "@/lib/documents-sheet";
 import type { ProjectFinance } from "@/lib/project-finance";
 import type {
   AppUser,
@@ -359,4 +367,132 @@ export async function saveProjectFinance(
       );
     }
   });
+}
+
+// ---------------------------------------------------------------------------
+// Documents (uploaded PO / invoice files and edits to shipped documents)
+// File bytes live in Google Drive; the sheet holds the metadata and the link.
+// ---------------------------------------------------------------------------
+
+async function ensureTab(title: string, header: unknown[]): Promise<void> {
+  await ensureSheet(title);
+  const lastCol = String.fromCharCode(64 + header.length);
+  const existing = await getValues(`${title}!A1:${lastCol}1`);
+  if (!existing.length || !str(existing[0]?.[0])) {
+    await updateValues(`${title}!A1:${lastCol}1`, [header]);
+  }
+}
+
+/** One project's stored documents (uploads and edits), newest first. */
+export async function getProjectDocuments(
+  projectId: string,
+): Promise<StoredDocument[]> {
+  let rows: unknown[][];
+  try {
+    rows = await getValues(DOCUMENTS_RANGE);
+  } catch {
+    return [];
+  }
+  return rows
+    .map(rowToDocument)
+    .filter((d): d is StoredDocument => d !== null && d.projectId === projectId)
+    .sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
+}
+
+/**
+ * Insert or replace one document row. When bytes are given they are uploaded
+ * to Drive first and the returned file id / link are stored on the row.
+ */
+export async function saveDocument(
+  doc: StoredDocument,
+  bytes?: Buffer,
+): Promise<StoredDocument> {
+  let saved = doc;
+  let replacedDriveId = "";
+  if (bytes) {
+    const { uploadFile } = await import("@/lib/google-drive/client");
+    const { id, link } = await uploadFile(bytes, doc.fileName, doc.mime);
+    saved = { ...doc, driveFileId: id, driveLink: link };
+    // Remember the previous file so it can be removed once the row is updated.
+    try {
+      const rows = await getValues(DOCUMENTS_RANGE);
+      const prev = rows.map(rowToDocument).find((d) => d && d.id === doc.id);
+      replacedDriveId = prev?.driveFileId ?? "";
+    } catch {
+      replacedDriveId = "";
+    }
+  }
+
+  await serializeWrite(async () => {
+    await ensureTab("Documents", DOCUMENTS_HEADER);
+
+    const all = await getValues(DOCUMENTS_RANGE);
+    if (!bytes) {
+      // An edit without a replacement file keeps the existing Drive file.
+      const prev = all.map(rowToDocument).find((d) => d && d.id === saved.id);
+      if (prev?.driveFileId) {
+        saved = {
+          ...saved,
+          driveFileId: prev.driveFileId,
+          driveLink: prev.driveLink,
+        };
+      }
+    }
+    const kept = all.filter((r) => str(r[1]) !== saved.id);
+    const combined = [...kept, documentToRow(saved)];
+    await updateValues(`Documents!A2:R${combined.length + 1}`, combined);
+    if (all.length > combined.length) {
+      const blanks = Array.from({ length: all.length - combined.length }, () =>
+        Array(DOCUMENTS_COLUMNS).fill(""),
+      );
+      await updateValues(
+        `Documents!A${combined.length + 2}:R${all.length + 1}`,
+        blanks,
+      );
+    }
+  });
+
+  if (replacedDriveId && replacedDriveId !== saved.driveFileId) {
+    const { deleteFile } = await import("@/lib/google-drive/client");
+    await deleteFile(replacedDriveId).catch(() => undefined);
+  }
+
+  return saved;
+}
+
+/** Remove a document row and its Drive file. */
+export async function deleteDocument(id: string): Promise<void> {
+  let driveFileId = "";
+  await serializeWrite(async () => {
+    const all = await getValues(DOCUMENTS_RANGE);
+    const hit = all.map(rowToDocument).find((d) => d && d.id === id);
+    driveFileId = hit?.driveFileId ?? "";
+    const kept = all.filter((r) => str(r[1]) !== id);
+    if (kept.length > 0) {
+      await updateValues(`Documents!A2:R${kept.length + 1}`, kept);
+    }
+    if (all.length > kept.length) {
+      const blanks = Array.from({ length: all.length - kept.length }, () =>
+        Array(DOCUMENTS_COLUMNS).fill(""),
+      );
+      await updateValues(`Documents!A${kept.length + 2}:R${all.length + 1}`, blanks);
+    }
+  });
+
+  if (driveFileId) {
+    const { deleteFile } = await import("@/lib/google-drive/client");
+    await deleteFile(driveFileId);
+  }
+}
+
+/** Download one document's bytes from Drive. */
+export async function getDocumentFile(
+  id: string,
+): Promise<{ bytes: Buffer; mime: string; fileName: string } | null> {
+  const docs = await getValues(DOCUMENTS_RANGE);
+  const doc = docs.map(rowToDocument).find((d) => d && d.id === id);
+  if (!doc?.driveFileId) return null;
+
+  const { downloadFile } = await import("@/lib/google-drive/client");
+  return downloadFile(doc.driveFileId);
 }

@@ -17,7 +17,8 @@ export interface ProjectDocument {
 /**
  * Source documents shipped with the app. Files live in public/projects/<id>/
  * so they can be viewed or downloaded straight from the dashboard.
- * Uploaded invoices are kept on the device (see lib/local-documents.ts).
+ * Uploaded invoices and PO files are stored in the workbook's Documents tab
+ * (see lib/documents-sheet.ts and app/api/documents).
  */
 export const PROJECT_DOCUMENTS: Record<string, ProjectDocument[]> = {
   "PRJ-002": [

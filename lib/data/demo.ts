@@ -1,5 +1,6 @@
 import mock from "@/lib/data/mock-data.json";
 import { seedFinance, type ProjectFinance } from "@/lib/project-finance";
+import type { StoredDocument } from "@/lib/documents-sheet";
 import type { AppUser, Category, Project, Split, Transaction } from "@/types";
 
 /**
@@ -97,3 +98,46 @@ export async function getDemoFinance(
 export async function saveDemoFinance(finance: ProjectFinance): Promise<void> {
   state.finance[finance.projectId] = finance;
 }
+
+// Shared across route bundles in dev so the upload route and the file route
+// see the same in-memory store.
+const g = globalThis as unknown as {
+  __demoDocuments?: Map<string, { doc: StoredDocument; bytes?: Buffer }>;
+};
+const demoDocuments =
+  g.__demoDocuments ?? (g.__demoDocuments = new Map());
+
+export async function getDemoDocuments(projectId: string): Promise<StoredDocument[]> {
+  return [...demoDocuments.values()]
+    .map((d) => d.doc)
+    .filter((d) => d.projectId === projectId)
+    .sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
+}
+
+export async function saveDemoDocument(
+  doc: StoredDocument,
+  bytes?: Buffer,
+): Promise<void> {
+  const prev = demoDocuments.get(doc.id);
+  const next: StoredDocument = bytes
+    ? { ...doc, driveFileId: `demo-${doc.id}`, driveLink: "" }
+    : {
+        ...doc,
+        driveFileId: prev?.doc.driveFileId ?? "",
+        driveLink: prev?.doc.driveLink ?? "",
+      };
+  demoDocuments.set(doc.id, { doc: next, bytes: bytes ?? prev?.bytes });
+}
+
+export async function deleteDemoDocument(id: string): Promise<void> {
+  demoDocuments.delete(id);
+}
+
+export async function getDemoDocumentFile(
+  id: string,
+): Promise<{ bytes: Buffer; mime: string; fileName: string } | null> {
+  const hit = demoDocuments.get(id);
+  if (!hit?.bytes) return null;
+  return { bytes: hit.bytes, mime: hit.doc.mime, fileName: hit.doc.fileName };
+}
+
