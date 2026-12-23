@@ -29,6 +29,10 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
 
+      - name: Install Capacitor packages
+        working-directory: android-app
+        run: npm ci
+
       - name: Build debug APK
         working-directory: android-app/android
         run: |
