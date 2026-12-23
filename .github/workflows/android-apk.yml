@@ -33,6 +33,11 @@ jobs:
         working-directory: android-app
         run: npm ci
 
+      # Regenerates the gitignored Cordova/Gradle glue files the build needs.
+      - name: Sync Capacitor Android project
+        working-directory: android-app
+        run: npx cap sync android
+
       - name: Build debug APK
         working-directory: android-app/android
         run: |
