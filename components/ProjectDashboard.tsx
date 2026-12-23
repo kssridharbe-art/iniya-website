@@ -3,6 +3,7 @@
 import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
+import { PROJECT_DOCUMENTS, documentTotals } from "@/lib/project-documents";
 
 function Gauge({
   value,
@@ -82,6 +83,10 @@ export function ProjectDashboard({
 }) {
   const base = summary.project.approvedBudget ?? summary.project.contractValue;
   const used = pct(summary.expenses, base);
+
+  const docs = PROJECT_DOCUMENTS[summary.project.projectId] ?? [];
+  const poTotals = documentTotals(docs.filter((d) => d.kind === "PO"));
+  const invoiceTotals = documentTotals(docs.filter((d) => d.kind === "Invoice"));
 
   return (
     <div className="space-y-4">
@@ -191,8 +196,24 @@ export function ProjectDashboard({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="PO value" value={rs(summary.project.contractValue)} />
-        <Stat label="Invoice raised" value={rs(summary.project.approvedBudget)} />
+        <Stat
+          label="PO value"
+          value={rs(summary.project.contractValue)}
+          sub={
+            poTotals.basic > 0
+              ? `Basic ${rs(poTotals.basic)} · GST ${rs(poTotals.gst)}`
+              : undefined
+          }
+        />
+        <Stat
+          label="Invoice raised"
+          value={rs(summary.project.approvedBudget)}
+          sub={
+            invoiceTotals.basic > 0
+              ? `Basic ${rs(invoiceTotals.basic)} · GST ${rs(invoiceTotals.gst)}`
+              : undefined
+          }
+        />
         <Stat label="Expenses" value={rs(summary.expenses)} />
         <Stat label="Customer receipts" value={rs(summary.receipts)} />
         <Stat
