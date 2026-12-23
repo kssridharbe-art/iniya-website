@@ -18,23 +18,19 @@ Your email must match a row in the workbook's **Users** tab. If you see
 "Wrong email or password", check with the Admin that your row exists and is
 marked Active.
 
-### Current accounts (temporary)
-
-These emails are placeholders on the reserved `.example` domain. They work for
-sign-in but cannot receive mail. Replace them with real addresses before
-handing the system to staff.
+### Current accounts
 
 | User ID | Name | Email | Role | Projects |
 |---|---|---|---|---|
-| USR-001 | Company Admin | admin@iniya.example | Admin | ALL |
-| USR-002 | Accountant | accounts@iniya.example | Accountant | ALL |
-| USR-003 | Site Engineer 1 | site1@iniya.example | Site Engineer | PRJ-001 |
-| USR-004 | Site Engineer 2 | site2@iniya.example | Site Engineer | PRJ-002 |
-| USR-005 | Site Engineer 3 | site3@iniya.example | Site Engineer | PRJ-003 |
+| USR-001 | Company Admin | admin@iniya.com | Admin | ALL |
+| USR-002 | Accountant | accounts@iniya.com | Accountant | ALL |
+| USR-003 | Site Engineer 1 | site1@iniya.com | Site Engineer | PRJ-001 |
+| USR-004 | Site Engineer 2 | site2@iniya.com | Site Engineer | PRJ-002 |
+| USR-005 | Site Engineer 3 | site3@iniya.com | Site Engineer | PRJ-003 |
 
-Initial passwords were issued separately, not in this document. Change them
-after first sign-in. An Admin can set any user's password; a user can set
-their own.
+All five accounts share the same initial password, issued separately and not
+recorded in this document. Change it after first sign-in. An Admin can set any
+user's password; a user can set their own.
 
 ---
 
