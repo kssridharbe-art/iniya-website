@@ -18,3 +18,5 @@ android-app/android/local.properties
 android-app/node_modules/
 
 android-app/android-v9-backup/
+
+tmp-apk/

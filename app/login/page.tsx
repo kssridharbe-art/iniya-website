@@ -173,6 +173,32 @@ export default async function LoginPage({
 
           <InstallApp />
 
+          <a
+            href="/download/iniya-tracker.apk"
+            download
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-[#22304a] px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-emerald-400/40 hover:text-emerald-300"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            Download Android APK
+          </a>
+          <p className="mt-1.5 text-center text-[10px] text-slate-500">
+            Android only. Open the file on your phone to install it.
+          </p>
+
           <p className="mt-8 text-center text-[11px] text-slate-500">
             © Iniya Enterprises · Confidential
           </p>
