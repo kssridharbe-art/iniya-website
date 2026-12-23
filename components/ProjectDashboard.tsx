@@ -3,11 +3,7 @@
 import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
-import { PROJECT_DOCUMENTS, PROJECT_PO, PROJECT_RECEIPTS, documentTotals } from "@/lib/project-documents";
-import { PoSection } from "@/components/PoSection";
-import { InvoiceSection } from "@/components/InvoiceSection";
-import { ReceiptsSection } from "@/components/ReceiptsSection";
-import { BalanceSection } from "@/components/BalanceSection";
+import { ProjectFinancePanel } from "@/components/ProjectFinancePanel";
 
 function Gauge({
   value,
@@ -90,12 +86,7 @@ export function ProjectDashboard({
   const base = summary.project.approvedBudget ?? summary.project.contractValue;
   const used = pct(summary.expenses, base);
 
-  const docs = PROJECT_DOCUMENTS[summary.project.projectId] ?? [];
-  const poTotals = documentTotals(docs.filter((d) => d.kind === "PO"));
-  const invoiceTotals = documentTotals(docs.filter((d) => d.kind === "Invoice"));
-  const po = PROJECT_PO[summary.project.projectId];
-  const invoices = docs.filter((d) => d.kind === "Invoice");
-  const receipts = PROJECT_RECEIPTS[summary.project.projectId] ?? [];
+
 
   return (
     <div className="space-y-4">
@@ -204,27 +195,10 @@ export function ProjectDashboard({
         />
       </div>
 
-      {po && <PoSection po={po} />}
-
-      {invoices.length > 0 && <InvoiceSection invoices={invoices} />}
-
-      {receipts.length > 0 && (
-        <ReceiptsSection
-          receipts={receipts}
-          invoiced={summary.project.approvedBudget ?? 0}
-        />
-      )}
-
-      {po && invoices.length > 0 && receipts.length > 0 && (
-        <BalanceSection
-          poBasic={po.basic}
-          invoicedBasic={invoices.reduce((s, d) => s + (d.basic ?? 0), 0)}
-          invoicedGst={Math.round(
-            invoices.reduce((s, d) => s + (d.basic ?? 0) * 0.18, 0),
-          )}
-          received={receipts.reduce((s, r) => s + r.amount, 0)}
-        />
-      )}
+      <ProjectFinancePanel
+        projectId={summary.project.projectId}
+        canEdit={canEdit}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <Stat

@@ -38,10 +38,10 @@ export function InvoiceSection({ invoices }: { invoices: ProjectDocument[] }) {
             Invoice raised
           </p>
           <h3 className="mt-1 text-sm font-bold text-white">
-            {invoices.length} invoices
+            {invoices.length} {invoices.length === 1 ? "invoice" : "invoices"}
           </h3>
-          <p className="text-[11px] text-slate-500">
-            INV 07, 09, 16, 20 · 2026
+          <p className="truncate text-[11px] text-slate-500">
+            {invoices.map((d) => d.number).join(", ")}
           </p>
         </div>
         <span className="shrink-0 text-[11px] text-slate-400">

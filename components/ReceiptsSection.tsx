@@ -41,7 +41,13 @@ export function ReceiptsSection({
             {receipts.length} payments
           </h3>
           <p className="text-[11px] text-slate-500">
-            Jun 2026 – Oct 2026
+            {receipts
+              .map((r) => r.date)
+              .filter(Boolean)
+              .sort()
+              .map((d) => shortDate(d))
+              .filter((d, i, arr) => i === 0 || i === arr.length - 1)
+              .join(" – ")}
           </p>
         </div>
         <span className="shrink-0 text-[11px] text-slate-400">
