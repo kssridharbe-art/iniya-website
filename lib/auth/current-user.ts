@@ -17,15 +17,18 @@ export async function requireUser(): Promise<AppUser> {
   return user;
 }
 
-export function canAccessProject(user: AppUser, projectId: string): boolean {
-  if (user.role === "Admin" || user.role === "Accountant") return true;
-  return user.assignedProjectIds.includes(projectId) || user.assignedProjectIds.includes("ALL");
+/**
+ * Every signed-in user can view and edit every project. Role and assigned
+ * project IDs are kept for display only.
+ */
+export function canAccessProject(_user: AppUser, _projectId: string): boolean {
+  return true;
 }
 
-export function canWrite(user: AppUser): boolean {
-  return user.role === "Admin" || user.role === "Accountant" || user.role === "Site Engineer";
+export function canWrite(_user: AppUser): boolean {
+  return true;
 }
 
-export function canManageProjects(user: AppUser): boolean {
-  return user.role === "Admin" || user.role === "Accountant";
+export function canManageProjects(_user: AppUser): boolean {
+  return true;
 }

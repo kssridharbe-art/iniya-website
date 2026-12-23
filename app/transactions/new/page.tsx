@@ -22,13 +22,6 @@ export default async function NewTransactionPage() {
   let loadError = false;
   try {
     [projects, categories] = await Promise.all([getProjects(), getCategories()]);
-    if (user.role === "Site Engineer") {
-      projects = projects.filter(
-        (p) =>
-          user.assignedProjectIds.includes(p.projectId) ||
-          user.assignedProjectIds.includes("ALL"),
-      );
-    }
   } catch (e) {
     console.error("Entry form load failed", e);
     loadError = true;

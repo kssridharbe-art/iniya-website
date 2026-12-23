@@ -16,16 +16,7 @@ export async function GET() {
       getTransactions(),
     ]);
 
-    const visible =
-      user.role === "Site Engineer"
-        ? projects.filter(
-            (p) =>
-              user.assignedProjectIds.includes(p.projectId) ||
-              user.assignedProjectIds.includes("ALL"),
-          )
-        : projects;
-
-    const summary = summarize(visible, transactions);
+    const summary = summarize(projects, transactions);
     return NextResponse.json(summary);
   } catch (e) {
     console.error("Dashboard read failed", e);

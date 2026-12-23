@@ -23,15 +23,7 @@ export default async function DashboardPage() {
       getProjects(),
       getTransactions(),
     ]);
-    const visible =
-      user.role === "Site Engineer"
-        ? projects.filter(
-            (p) =>
-              user.assignedProjectIds.includes(p.projectId) ||
-              user.assignedProjectIds.includes("ALL"),
-          )
-        : projects;
-    summary = summarize(visible, transactions);
+    summary = summarize(projects, transactions);
   } catch (e) {
     console.error("Dashboard load failed", e);
     return (
