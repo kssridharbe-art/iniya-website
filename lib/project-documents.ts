@@ -155,6 +155,24 @@ export const PROJECT_PO: Record<string, PoSummary> = {
   },
 };
 
+export interface ReceiptEntry {
+  date: string;
+  amount: number;
+}
+
+/** Payments received against the raised invoices. */
+export const PROJECT_RECEIPTS: Record<string, ReceiptEntry[]> = {
+  "PRJ-002": [
+    { date: "2026-06-22", amount: 384664 },
+    { date: "2026-07-24", amount: 300000 },
+    { date: "2026-08-04", amount: 200000 },
+    { date: "2026-08-14", amount: 176735 },
+    { date: "2026-09-03", amount: 400000 },
+    { date: "2026-09-22", amount: 350000 },
+    { date: "2026-10-16", amount: 122104 },
+  ],
+};
+
 /** Basic + GST totals for the documents that carry amounts. */
 export function documentTotals(docs: ProjectDocument[]) {
   const sum = (pick: (d: ProjectDocument) => number | null) =>

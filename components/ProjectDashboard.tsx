@@ -3,9 +3,10 @@
 import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
-import { PROJECT_DOCUMENTS, PROJECT_PO, documentTotals } from "@/lib/project-documents";
+import { PROJECT_DOCUMENTS, PROJECT_PO, PROJECT_RECEIPTS, documentTotals } from "@/lib/project-documents";
 import { PoSection } from "@/components/PoSection";
 import { InvoiceSection } from "@/components/InvoiceSection";
+import { ReceiptsSection } from "@/components/ReceiptsSection";
 
 function Gauge({
   value,
@@ -91,6 +92,7 @@ export function ProjectDashboard({
   const invoiceTotals = documentTotals(docs.filter((d) => d.kind === "Invoice"));
   const po = PROJECT_PO[summary.project.projectId];
   const invoices = docs.filter((d) => d.kind === "Invoice");
+  const receipts = PROJECT_RECEIPTS[summary.project.projectId] ?? [];
 
   return (
     <div className="space-y-4">
@@ -202,6 +204,13 @@ export function ProjectDashboard({
       {po && <PoSection po={po} />}
 
       {invoices.length > 0 && <InvoiceSection invoices={invoices} />}
+
+      {receipts.length > 0 && (
+        <ReceiptsSection
+          receipts={receipts}
+          invoiced={summary.project.approvedBudget ?? 0}
+        />
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Stat
