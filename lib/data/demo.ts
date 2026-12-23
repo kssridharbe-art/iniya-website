@@ -1,4 +1,5 @@
 import mock from "@/lib/data/mock-data.json";
+import { seedFinance, type ProjectFinance } from "@/lib/project-finance";
 import type { AppUser, Category, Project, Split, Transaction } from "@/types";
 
 /**
@@ -13,6 +14,7 @@ const state = {
   users: mock.users as AppUser[],
   transactions: JSON.parse(JSON.stringify(mock.transactions)) as Transaction[],
   splits: [] as Split[],
+  finance: {} as Record<string, ProjectFinance>,
 };
 
 export async function getProjects(): Promise<Project[]> {
@@ -84,4 +86,14 @@ export async function updateProjectRow(
   const p = state.projects.find((x) => x.projectId === projectId);
   if (!p) throw new Error(`Project ${projectId} not found`);
   Object.assign(p, patch);
+}
+
+export async function getDemoFinance(
+  projectId: string,
+): Promise<ProjectFinance> {
+  return state.finance[projectId] ?? seedFinance(projectId);
+}
+
+export async function saveDemoFinance(finance: ProjectFinance): Promise<void> {
+  state.finance[finance.projectId] = finance;
 }

@@ -188,3 +188,16 @@ and reason.
 The parent transaction row is never modified; splits are additive rows keyed by
 Transaction ID. Category totals still come from the parent rows, so nothing
 double-counts.
+
+---
+
+## Finance tab (shared across devices)
+
+The editable PO / Invoice raised / Invoice received cards write to a `Finance`
+tab in the master Google Sheet, so every device sees the same figures.
+
+- Tab `Finance`, header row: `Project ID | Type | Ref | Date | Description | Qty | Rate | Basic | GST | Total | Amount | Entered By | Entered At`
+- Row types: `PO` (one per purchase order), `PO Line` (one per PO item), `Invoice` (one per raised invoice), `Receipt` (one per payment received).
+- `GET /api/finance?projectId=...` returns the project's finance; `PUT /api/finance` replaces that project's rows (other projects untouched).
+- The tab and its header are created automatically on the first save.
+- Hosur (PRJ-002) falls back to its built-in figures until the first save.

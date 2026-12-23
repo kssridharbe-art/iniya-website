@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { rsPaise } from "@/lib/format";
 import {
   gstOf,
-  getProjectFinance,
-  saveProjectFinance,
+  seedFinance,
   type FinanceInvoice,
   type FinanceReceipt,
   type ProjectFinance,
@@ -42,16 +41,39 @@ export function ProjectFinancePanel({
   const [finance, setFinance] = useState<ProjectFinance | null>(null);
   const [editing, setEditing] = useState<EditKind>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void getProjectFinance(projectId).then(setFinance);
+    let alive = true;
+    fetch(`/api/finance?projectId=${encodeURIComponent(projectId)}`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (!alive) return;
+        // Shared Finance tab wins; otherwise fall back to the seed figures
+        // (Hosur) or an empty project.
+        setFinance(json.finance ?? seedFinance(projectId));
+      })
+      .catch(() => {
+        if (alive) setFinance(seedFinance(projectId));
+      });
+    return () => {
+      alive = false;
+    };
   }, [projectId]);
 
   async function persist(next: ProjectFinance) {
     setFinance(next);
     setSaving(true);
     try {
-      await saveProjectFinance(next);
+      const res = await fetch("/api/finance", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ finance: next }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error ?? "Could not save finance");
+      }
       // Keep the project record in step: PO value = PO total, invoice raised =
       // invoiced total (basic + GST). This drives the stat cards and the
       // budget-used gauge.
@@ -67,6 +89,8 @@ export function ProjectFinancePanel({
         }),
       });
       router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save finance");
     } finally {
       setSaving(false);
     }
@@ -126,6 +150,11 @@ export function ProjectFinancePanel({
           ))}
           {saving && (
             <span className="text-[10px] text-slate-500">Saving…</span>
+          )}
+          {error && (
+            <span className="text-[10px]" style={{ color: "var(--bad)" }}>
+              {error}
+            </span>
           )}
         </div>
       )}

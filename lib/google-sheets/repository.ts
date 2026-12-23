@@ -1,4 +1,11 @@
 import { appendValues, ensureSheet, getValues, updateValues } from "@/lib/google-sheets/client";
+import {
+  FINANCE_HEADER,
+  FINANCE_RANGE,
+  financeToRows,
+  rowsToFinance,
+} from "@/lib/finance-sheet";
+import type { ProjectFinance } from "@/lib/project-finance";
 import type {
   AppUser,
   Category,
@@ -294,5 +301,62 @@ export async function updateProjectRow(
     ];
     // +2: header row plus 1-based row numbering.
     await updateValues(`Projects!A${idx + 2}:J${idx + 2}`, [merged]);
+  });
+}
+
+/**
+ * Read one project's finance rows from the Finance tab. Returns null when the
+ * project has no rows yet (the caller falls back to seed data).
+ */
+export async function getProjectFinance(
+  projectId: string,
+): Promise<ProjectFinance | null> {
+  let rows: unknown[][];
+  try {
+    rows = await getValues(FINANCE_RANGE);
+  } catch {
+    // Tab does not exist yet.
+    return null;
+  }
+  const mine = rows.filter((r) => str(r[0]) === projectId);
+  if (mine.length === 0) return null;
+  return rowsToFinance(projectId, mine);
+}
+
+/**
+ * Replace one project's rows in the Finance tab. Other projects' rows are
+ * left untouched.
+ */
+export async function saveProjectFinance(
+  finance: ProjectFinance,
+  enteredBy: string,
+): Promise<void> {
+  await serializeWrite(async () => {
+    await ensureSheet("Finance");
+    const header = await getValues("Finance!A1:M1");
+    if (!header.length || !str(header[0]?.[0])) {
+      await updateValues("Finance!A1:M1", [FINANCE_HEADER]);
+    }
+
+    const all = await getValues(FINANCE_RANGE);
+    const kept = all.filter((r) => str(r[0]) !== finance.projectId);
+    const mine = financeToRows(finance, enteredBy, new Date().toISOString());
+
+    // Rewrite the whole data range: kept rows for other projects first, then
+    // this project's fresh rows. Clear any leftover tail rows.
+    const combined = [...kept, ...mine];
+    if (combined.length > 0) {
+      await updateValues(`Finance!A2:M${combined.length + 1}`, combined);
+    }
+    if (all.length > combined.length) {
+      const blanks = Array.from(
+        { length: all.length - combined.length },
+        () => Array(13).fill(""),
+      );
+      await updateValues(
+        `Finance!A${combined.length + 2}:M${all.length + 1}`,
+        blanks,
+      );
+    }
   });
 }
