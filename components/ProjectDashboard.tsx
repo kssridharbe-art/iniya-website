@@ -5,6 +5,7 @@ import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
 import { PROJECT_DOCUMENTS, PROJECT_PO, documentTotals } from "@/lib/project-documents";
 import { PoSection } from "@/components/PoSection";
+import { InvoiceSection } from "@/components/InvoiceSection";
 
 function Gauge({
   value,
@@ -89,6 +90,7 @@ export function ProjectDashboard({
   const poTotals = documentTotals(docs.filter((d) => d.kind === "PO"));
   const invoiceTotals = documentTotals(docs.filter((d) => d.kind === "Invoice"));
   const po = PROJECT_PO[summary.project.projectId];
+  const invoices = docs.filter((d) => d.kind === "Invoice");
 
   return (
     <div className="space-y-4">
@@ -199,6 +201,8 @@ export function ProjectDashboard({
 
       {po && <PoSection po={po} />}
 
+      {invoices.length > 0 && <InvoiceSection invoices={invoices} />}
+
       <div className="grid grid-cols-2 gap-3">
         <Stat
           label="PO value"
@@ -207,11 +211,6 @@ export function ProjectDashboard({
         <Stat
           label="Invoice raised"
           value={rs(summary.project.approvedBudget)}
-          sub={
-            invoiceTotals.basic > 0
-              ? `Basic ${rs(invoiceTotals.basic)} · GST ${rs(invoiceTotals.gst)}`
-              : undefined
-          }
         />
         <Stat label="Expenses" value={rs(summary.expenses)} />
         <Stat label="Customer receipts" value={rs(summary.receipts)} />
