@@ -21,10 +21,6 @@ export function InstallApp() {
   const [isIos, setIsIos] = useState(false);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    }
-
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
@@ -36,19 +32,26 @@ export function InstallApp() {
       (ua.includes("Macintosh") && "ontouchend" in window);
     setIsIos(ios);
 
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setPromptEvent(e as BeforeInstallPromptEvent);
+    // The head script captures the prompt before hydration; pick it up if it
+    // already fired, and listen for it arriving later.
+    const captured = (window as unknown as { __installPrompt?: BeforeInstallPromptEvent })
+      .__installPrompt;
+    if (captured) setPromptEvent(captured);
+
+    const onReady = () => {
+      const e = (window as unknown as { __installPrompt?: BeforeInstallPromptEvent })
+        .__installPrompt;
+      if (e) setPromptEvent(e);
     };
     const onInstalled = () => {
       setInstalled(true);
       setPromptEvent(null);
     };
 
-    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("installprompt-ready", onReady);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("installprompt-ready", onReady);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
@@ -56,10 +59,17 @@ export function InstallApp() {
   if (installed) return null;
 
   async function install() {
-    if (promptEvent) {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
+    const evt =
+      promptEvent ??
+      (window as unknown as { __installPrompt?: BeforeInstallPromptEvent })
+        .__installPrompt ??
+      null;
+    if (evt) {
+      await evt.prompt();
+      const choice = await evt.userChoice;
       if (choice.outcome === "accepted") setInstalled(true);
+      (window as unknown as { __installPrompt?: BeforeInstallPromptEvent | null })
+        .__installPrompt = null;
       setPromptEvent(null);
       return;
     }

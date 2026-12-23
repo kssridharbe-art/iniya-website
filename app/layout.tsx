@@ -28,6 +28,28 @@ export const viewport: Viewport = {
   themeColor: "#090d16",
 };
 
+/**
+ * Chrome fires `beforeinstallprompt` once, and it can land before React
+ * hydrates. Capture it in the head, before any bundle runs, so the install
+ * button can still use it.
+ */
+const INSTALL_CAPTURE = `
+(function () {
+  window.__installPrompt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    window.__installPrompt = e;
+    window.dispatchEvent(new Event("installprompt-ready"));
+  });
+  window.addEventListener("appinstalled", function () {
+    window.__installPrompt = null;
+  });
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  }
+})();
+`;
+
 export default function RootLayout({
   children,
 }: {
@@ -35,6 +57,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE }} />
+      </head>
       <body>{children}</body>
     </html>
   );
