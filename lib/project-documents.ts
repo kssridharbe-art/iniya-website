@@ -114,6 +114,47 @@ export const PROJECT_DOCUMENTS: Record<string, ProjectDocument[]> = {
   ],
 };
 
+export interface PoLine {
+  description: string;
+  qty: string;
+  rate: number;
+  amount: number;
+}
+
+export interface PoSummary {
+  number: string;
+  date: string;
+  basic: number;
+  gst: number;
+  total: number;
+  lines: PoLine[];
+}
+
+/** Purchase order breakdown shown in the PO section on the dashboard. */
+export const PROJECT_PO: Record<string, PoSummary> = {
+  "PRJ-002": {
+    number: "SIPL/WO/71/25-26",
+    date: "2026-01-21",
+    basic: 2876984,
+    gst: 517857.12,
+    total: 3394841.12,
+    lines: [
+      {
+        description: "Installation & Commissioning - 1189.44 kWp Rooftop",
+        qty: "1189.44 kWp",
+        rate: 1100,
+        amount: 1308384,
+      },
+      {
+        description: "Installation & Commissioning - 1012 kWp Ground Mounted",
+        qty: "1012.00 kWp",
+        rate: 1550,
+        amount: 1568600,
+      },
+    ],
+  },
+};
+
 /** Basic + GST totals for the documents that carry amounts. */
 export function documentTotals(docs: ProjectDocument[]) {
   const sum = (pick: (d: ProjectDocument) => number | null) =>

@@ -3,7 +3,8 @@
 import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
-import { PROJECT_DOCUMENTS, documentTotals } from "@/lib/project-documents";
+import { PROJECT_DOCUMENTS, PROJECT_PO, documentTotals } from "@/lib/project-documents";
+import { PoSection } from "@/components/PoSection";
 
 function Gauge({
   value,
@@ -87,6 +88,7 @@ export function ProjectDashboard({
   const docs = PROJECT_DOCUMENTS[summary.project.projectId] ?? [];
   const poTotals = documentTotals(docs.filter((d) => d.kind === "PO"));
   const invoiceTotals = documentTotals(docs.filter((d) => d.kind === "Invoice"));
+  const po = PROJECT_PO[summary.project.projectId];
 
   return (
     <div className="space-y-4">
@@ -195,15 +197,12 @@ export function ProjectDashboard({
         />
       </div>
 
+      {po && <PoSection po={po} />}
+
       <div className="grid grid-cols-2 gap-3">
         <Stat
           label="PO value"
           value={rs(summary.project.contractValue)}
-          sub={
-            poTotals.basic > 0
-              ? `Basic ${rs(poTotals.basic)} · GST ${rs(poTotals.gst)}`
-              : undefined
-          }
         />
         <Stat
           label="Invoice raised"
