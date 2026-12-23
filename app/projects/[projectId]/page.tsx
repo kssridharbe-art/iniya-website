@@ -6,6 +6,7 @@ import { isConfigured } from "@/lib/env";
 import { rs, pct } from "@/lib/format";
 import { ProjectEditor } from "@/components/ProjectEditor";
 import { ProjectDashboard } from "@/components/ProjectDashboard";
+import { ProjectDocuments } from "@/components/ProjectDocuments";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,10 @@ export default async function ProjectDetailPage({
         recent={projectRows}
         transactions={allProjectRows}
       />
+
+      <div className="mt-4">
+        <ProjectDocuments projectId={projectId} />
+      </div>
 
       {canManageProjects(user) && (
         <div className="mt-4">

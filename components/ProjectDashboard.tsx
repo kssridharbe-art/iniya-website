@@ -177,7 +177,7 @@ export function ProjectDashboard({
           label="Budget used"
           sub={
             base === null
-              ? "no contract value yet"
+              ? "no PO value yet"
               : `of ${rs(base)}`
           }
           color={used !== null && used > 100 ? "#fb7185" : "#10b981"}
@@ -191,8 +191,8 @@ export function ProjectDashboard({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="Contract value" value={rs(summary.project.contractValue)} />
-        <Stat label="Approved budget" value={rs(summary.project.approvedBudget)} />
+        <Stat label="PO value" value={rs(summary.project.contractValue)} />
+        <Stat label="Invoice raised" value={rs(summary.project.approvedBudget)} />
         <Stat label="Expenses" value={rs(summary.expenses)} />
         <Stat label="Customer receipts" value={rs(summary.receipts)} />
         <Stat

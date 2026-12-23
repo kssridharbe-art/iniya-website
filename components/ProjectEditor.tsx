@@ -56,7 +56,7 @@ export function ProjectEditor({
     <section className="card mb-3">
       <h3 className="mb-2 font-bold">Project configuration</h3>
       <p className="muted mb-3 text-xs">
-        Contract value and approved budget are stored in tblProjects. They are
+        PO value and invoice raised are stored in tblProjects. They are
         never assumed by the app.
       </p>
       <form onSubmit={onSubmit}>
@@ -65,7 +65,7 @@ export function ProjectEditor({
           <input name="client" defaultValue={project.client} maxLength={120} />
         </label>
         <label className="field">
-          Contract value (₹)
+          PO value (₹)
           <input
             type="number"
             name="contractValue"
@@ -77,7 +77,7 @@ export function ProjectEditor({
           />
         </label>
         <label className="field">
-          Approved budget (₹)
+          Invoice raised (₹)
           <input
             type="number"
             name="approvedBudget"

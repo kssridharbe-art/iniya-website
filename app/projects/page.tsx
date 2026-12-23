@@ -63,10 +63,10 @@ export default async function ProjectsPage() {
                 </p>
                 <div className="mt-3 space-y-1 text-sm text-slate-300">
                   <p>
-                    Contract value: <b>{rs(p.project.contractValue)}</b>
+                    PO value: <b>{rs(p.project.contractValue)}</b>
                   </p>
                   <p>
-                    Approved budget: <b>{rs(p.project.approvedBudget)}</b>
+                    Invoice raised: <b>{rs(p.project.approvedBudget)}</b>
                   </p>
                   <p>
                     Expenses: <b>{rs(p.expenses)}</b>
