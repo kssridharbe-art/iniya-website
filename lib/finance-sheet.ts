@@ -45,6 +45,25 @@ function str(v: unknown): string {
   return String(v).trim();
 }
 
+/**
+ * Sheets returns dates as serial numbers (days since 1899-12-30) when read
+ * with UNFORMATTED_VALUE. Convert those to YYYY-MM-DD so the finance cards
+ * show real dates instead of 46043.
+ */
+function sheetDate(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "";
+  if (typeof v === "number") {
+    const ms = Math.round((v - 25569) * 86400 * 1000);
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  const s = String(v).trim();
+  const iso = s.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  return s;
+}
+
 /** Flatten one project's finance into Finance tab rows. */
 export function financeToRows(
   finance: ProjectFinance,
@@ -143,7 +162,7 @@ export function rowsToFinance(
     if (str(v[0]) !== projectId) continue;
     const type = str(v[1]);
     const ref = str(v[2]);
-    const date = str(v[3]);
+    const date = sheetDate(v[3]);
 
     if (type === "PO") {
       po = {

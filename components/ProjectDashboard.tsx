@@ -10,12 +10,21 @@ function Gauge({
   label,
   sub,
   color = "#10b981",
+  percent = 0,
 }: {
   value: string;
   label: string;
   sub?: string;
   color?: string;
+  /** 0-100; drives the arc length. Defaults to an empty ring. */
+  percent?: number;
 }) {
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  // 270-degree sweep, starting at 135deg (bottom-left) like a dial.
+  const sweep = c * 0.75;
+  const clamped = Math.max(0, Math.min(100, percent));
+  const filled = (clamped / 100) * sweep;
   return (
     <div className="rounded-2xl border border-[#1b2637] bg-[#0b1220] p-4">
       <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
@@ -23,22 +32,26 @@ function Gauge({
           <circle
             cx="50"
             cy="50"
-            r="42"
+            r={r}
             fill="none"
             stroke="#1e2a3d"
             strokeWidth="10"
-          />
-          <circle
-            cx="50"
-            cy="50"
-            r="42"
-            fill="none"
-            stroke={color}
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeDasharray="66 198"
+            strokeDasharray={`${sweep} ${c}`}
             transform="rotate(135 50 50)"
           />
+          {filled > 0 && (
+            <circle
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke={color}
+              strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={`${filled} ${c}`}
+              transform="rotate(135 50 50)"
+            />
+          )}
         </svg>
         <span className="tabular text-lg font-bold text-white">{value}</span>
       </div>
@@ -186,12 +199,22 @@ export function ProjectDashboard({
               : `of ${rs(base)}`
           }
           color={used !== null && used > 100 ? "#fb7185" : "#10b981"}
+          percent={used ?? 0}
         />
         <Gauge
-          value={String(summary.transactionCount)}
-          label="Transactions"
-          sub="in the ledger"
+          value={
+            summary.expenses > 0
+              ? `${Math.round((summary.receipts / summary.expenses) * 100)}%`
+              : "—"
+          }
+          label="Receipts vs spend"
+          sub={`${rs(summary.receipts)} of ${rs(summary.expenses)}`}
           color="#3b82f6"
+          percent={
+            summary.expenses > 0
+              ? (summary.receipts / summary.expenses) * 100
+              : 0
+          }
         />
       </div>
 
