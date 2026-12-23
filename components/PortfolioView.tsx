@@ -138,11 +138,19 @@ export function PortfolioView({ summary }: { summary: CompanySummary }) {
     return matchQ && matchS;
   });
 
-  const totalBudget = summary.projects.reduce(
-    (s, p) => s + (p.project.approvedBudget ?? p.project.contractValue ?? 0),
-    0,
-  );
-  const avgUsed = totalBudget > 0 ? Math.round((summary.totalExpenses / totalBudget) * 100) : null;
+  // Average of each project's own budget-used percentage, counting only
+  // projects that have a budget set. Mixing total spend (all projects) with
+  // total budget (budgeted projects only) inflates the figure.
+  const usedPercents = summary.projects
+    .map((p) => {
+      const base = p.project.approvedBudget ?? p.project.contractValue;
+      return base && base > 0 ? (p.expenses / base) * 100 : null;
+    })
+    .filter((v): v is number => v !== null);
+  const avgUsed =
+    usedPercents.length > 0
+      ? Math.round(usedPercents.reduce((s, v) => s + v, 0) / usedPercents.length)
+      : null;
 
   return (
     <div className="space-y-4">
@@ -152,7 +160,14 @@ export function PortfolioView({ summary }: { summary: CompanySummary }) {
           {[
             ["Projects", String(summary.projects.length)],
             ["Total spend", rs(summary.totalExpenses)],
-            ["Avg budget used", avgUsed === null ? "—" : `${avgUsed}%`],
+            [
+              "Avg budget used",
+              avgUsed === null
+                ? "—"
+                : usedPercents.length < summary.projects.length
+                  ? `${avgUsed}% (${usedPercents.length} of ${summary.projects.length} budgeted)`
+                  : `${avgUsed}%`,
+            ],
             ["Entries", String(summary.transactionCount)],
           ].map(([label, value]) => (
             <span
