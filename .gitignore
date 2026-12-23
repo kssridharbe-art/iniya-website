@@ -9,3 +9,10 @@ build/
 next-env.d.ts
 .DS_Store
 npm-debug.log*
+
+# Android build output
+android-app/android/.gradle/
+android-app/android/build/
+android-app/android/app/build/
+android-app/android/local.properties
+android-app/node_modules/
