@@ -205,6 +205,7 @@ export function ProjectDashboard({
           byCategory={summary.byCategory}
           transactions={transactions}
           canEdit={canEdit}
+          projectId={summary.project.projectId}
         />
       )}
 

@@ -306,6 +306,21 @@ export function summarize(
   };
 }
 
+/** One project's finance cards (PO, invoices, receipts) from the live backend. */
+export async function getFinance(
+  projectId: string,
+): Promise<import("@/lib/project-finance").ProjectFinance | null> {
+  if (backend() === "demo") {
+    const { getDemoFinance } = await import("@/lib/data/demo");
+    return getDemoFinance(projectId);
+  }
+  if (backend() === "google") {
+    const { getProjectFinance } = await import("@/lib/google-sheets/repository");
+    return getProjectFinance(projectId);
+  }
+  return null;
+}
+
 export function newTransactionId(projectId: string): string {
   const now = new Date();
   const stamp = now.toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);

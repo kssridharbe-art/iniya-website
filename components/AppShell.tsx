@@ -90,14 +90,58 @@ export function AppShell({
           )}
 
           <span className="ml-auto flex flex-wrap gap-1.5">
-            {["Live", "Excel", "PDF", "PLAN"].map((chip) => (
-              <span
-                key={chip}
-                className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300"
-              >
-                {chip}
-              </span>
-            ))}
+            <button
+              type="button"
+              onClick={() => router.refresh()}
+              className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300 transition hover:border-emerald-400/50 hover:text-emerald-300"
+              title="Reload the latest data from the workbook"
+            >
+              Live
+            </button>
+            {activeProjectId ? (
+              <>
+                <a
+                  href={`/api/export?projectId=${encodeURIComponent(activeProjectId)}&format=xlsx`}
+                  className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300 transition hover:border-emerald-400/50 hover:text-emerald-300"
+                  title="Download this project as an Excel workbook"
+                >
+                  Excel
+                </a>
+                <a
+                  href={`/api/export?projectId=${encodeURIComponent(activeProjectId)}&format=pdf`}
+                  className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300 transition hover:border-emerald-400/50 hover:text-emerald-300"
+                  title="Download this project as a PDF summary"
+                >
+                  PDF
+                </a>
+              </>
+            ) : (
+              <>
+                <span
+                  className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600"
+                  title="Open a project to export it"
+                >
+                  Excel
+                </span>
+                <span
+                  className="rounded-md border border-[#22304a] bg-[#0e1624] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600"
+                  title="Open a project to export it"
+                >
+                  PDF
+                </span>
+              </>
+            )}
+            <Link
+              href="/plan"
+              className={`rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider transition ${
+                pathname === "/plan"
+                  ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-300"
+                  : "border-[#22304a] bg-[#0e1624] text-slate-300 hover:border-emerald-400/50 hover:text-emerald-300"
+              }`}
+              title="Planning and scheduling"
+            >
+              PLAN
+            </Link>
           </span>
         </div>
       </header>

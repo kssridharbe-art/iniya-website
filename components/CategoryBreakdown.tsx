@@ -239,19 +239,40 @@ export function CategoryBreakdown({
   byCategory,
   transactions,
   canEdit = true,
+  projectId,
 }: {
   byCategory: { category: string; amount: number }[];
   transactions: Transaction[];
   canEdit?: boolean;
+  /** When set, the card can download this project's Excel / PDF export. */
+  projectId?: string;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [openTx, setOpenTx] = useState<string | null>(null);
 
   return (
     <section className="rounded-2xl border border-[#1b2637] bg-[#0b1220] p-4">
-      <h3 className="mb-1 text-sm font-bold text-white">
-        Expenses by category
-      </h3>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-white">
+          Expenses by category
+        </h3>
+        {projectId && (
+          <span className="flex gap-1.5">
+            <a
+              href={`/api/export?projectId=${encodeURIComponent(projectId)}&format=xlsx`}
+              className="rounded-md border border-[#22304a] px-2 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-emerald-400/50 hover:text-emerald-300"
+            >
+              Excel
+            </a>
+            <a
+              href={`/api/export?projectId=${encodeURIComponent(projectId)}&format=pdf`}
+              className="rounded-md border border-[#22304a] px-2 py-1 text-[10px] font-semibold text-slate-300 transition hover:border-emerald-400/50 hover:text-emerald-300"
+            >
+              PDF
+            </a>
+          </span>
+        )}
+      </div>
       <p className="mb-3 text-[11px] text-slate-500">
         Tap a category to see the split. Tap a payment inside it to see or add
         its sub-splits.
