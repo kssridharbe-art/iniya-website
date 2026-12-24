@@ -201,3 +201,27 @@ tab in the master Google Sheet, so every device sees the same figures.
 - `GET /api/finance?projectId=...` returns the project's finance; `PUT /api/finance` replaces that project's rows (other projects untouched).
 - The tab and its header are created automatically on the first save.
 - Hosur (PRJ-002) falls back to its built-in figures until the first save.
+
+---
+
+## Project CLI
+
+Manage projects from the terminal against the master Google Sheet.
+
+```bash
+npm run projects -- list
+npm run projects -- complete PRJ-005
+npm run projects -- reopen   PRJ-005
+npm run projects -- delete   PRJ-005 --dry-run
+npm run projects -- delete   PRJ-005
+```
+
+- `list` — every project with its status, transaction rows, expense and income totals
+- `complete <ID>` — sets Project Status to `Completed` (data kept)
+- `reopen <ID>` — sets it back to `Active`
+- `delete <ID>` — removes the Projects row, its transactions, and its Finance / Documents rows
+- `--dry-run` shows what would change and writes nothing
+
+The script is `scripts/projects-cli.mjs` (repo root `scripts/`). It uses the same
+environment variables as the app: `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`,
+`GOOGLE_PRIVATE_KEY`.
