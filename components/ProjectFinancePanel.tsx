@@ -31,15 +31,24 @@ function newId(prefix: string) {
  * balance block. Saved per project in browser storage; Hosur starts from the
  * figures already in the sheet.
  */
+export interface FinanceTotals {
+  poBasic: number;
+  invoicedBasic: number;
+  received: number;
+}
+
 export function ProjectFinancePanel({
   projectId,
   canEdit,
-  onPoBasic,
+  onFinance,
 }: {
   projectId: string;
   canEdit: boolean;
-  /** Reports the PO basic (without GST) so the dashboard can use the same figure. */
-  onPoBasic?: (basic: number | null) => void;
+  /**
+   * Reports the basic (without GST) figures so the dashboard stat cards use
+   * the same numbers as the gauges.
+   */
+  onFinance?: (totals: FinanceTotals | null) => void;
 }) {
   const router = useRouter();
   const [finance, setFinance] = useState<ProjectFinance | null>(null);
@@ -48,9 +57,17 @@ export function ProjectFinancePanel({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!onPoBasic) return;
-    onPoBasic(finance?.po?.basic ?? null);
-  }, [finance, onPoBasic]);
+    if (!onFinance) return;
+    if (!finance) {
+      onFinance(null);
+      return;
+    }
+    onFinance({
+      poBasic: finance.po?.basic ?? 0,
+      invoicedBasic: finance.invoices.reduce((s, d) => s + d.basic, 0),
+      received: finance.receipts.reduce((s, r) => s + r.amount, 0),
+    });
+  }, [finance, onFinance]);
 
   useEffect(() => {
     let alive = true;

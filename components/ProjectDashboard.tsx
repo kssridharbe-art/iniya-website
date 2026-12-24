@@ -4,7 +4,10 @@ import { useState } from "react";
 import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
-import { ProjectFinancePanel } from "@/components/ProjectFinancePanel";
+import {
+  ProjectFinancePanel,
+  type FinanceTotals,
+} from "@/components/ProjectFinancePanel";
 
 function Stat({
   label,
@@ -41,10 +44,11 @@ export function ProjectDashboard({
 }) {
   // Budget used is measured against the PO basic (without GST), the same
   // figure the finance gauges use. Falls back to the project record until the
-  // finance card reports its PO.
-  const [poBasic, setPoBasic] = useState<number | null>(null);
+  // finance card reports its figures.
+  const [finance, setFinance] = useState<FinanceTotals | null>(null);
+  const poBasic = finance?.poBasic ?? 0;
   const base =
-    poBasic !== null && poBasic > 0
+    poBasic > 0
       ? poBasic
       : summary.project.approvedBudget ?? summary.project.contractValue;
   const used = pct(summary.expenses, base);
@@ -142,7 +146,7 @@ export function ProjectDashboard({
       <ProjectFinancePanel
         projectId={summary.project.projectId}
         canEdit={canEdit}
-        onPoBasic={setPoBasic}
+        onFinance={setFinance}
       />
 
       <div className="grid grid-cols-2 gap-3">
@@ -156,10 +160,17 @@ export function ProjectDashboard({
         />
         <Stat
           label="Invoice raised"
-          value={rs(summary.project.approvedBudget)}
+          value={rs(
+            finance && finance.invoicedBasic > 0
+              ? finance.invoicedBasic
+              : summary.project.approvedBudget,
+          )}
         />
         <Stat label="Expenses" value={rs(summary.expenses)} />
-        <Stat label="Customer receipts" value={rs(summary.receipts)} />
+        <Stat
+          label="Invoice received"
+          value={rs(finance ? finance.received : summary.receipts)}
+        />
         <Stat
           label="Net cash"
           value={rs(summary.netCash)}
