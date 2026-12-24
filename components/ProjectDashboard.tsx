@@ -152,11 +152,7 @@ export function ProjectDashboard({
       <div className="grid grid-cols-2 gap-3">
         <Stat
           label="PO value"
-          value={rs(
-            poBasic !== null && poBasic > 0
-              ? poBasic
-              : summary.project.contractValue,
-          )}
+          value={rs(poBasic > 0 ? poBasic : summary.project.contractValue)}
         />
         <Stat
           label="Invoice raised"
@@ -180,7 +176,14 @@ export function ProjectDashboard({
           value={rs(summary.netCash)}
           tone={summary.netCash < 0 ? "text-rose-400" : "text-emerald-300"}
         />
-        <Stat label="Budget remaining" value={rs(summary.budgetRemaining)} />
+        <Stat
+          label="Invoice remaining"
+          value={rs(
+            finance && poBasic > 0
+              ? poBasic - finance.invoicedBasic
+              : summary.budgetRemaining,
+          )}
+        />
         <Stat label="Supplier payments" value={rs(summary.supplierPayments)} />
         <Stat label="Outstanding (unpaid)" value={rs(summary.outstanding)} />
       </div>
