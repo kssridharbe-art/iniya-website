@@ -5,7 +5,6 @@ import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
 import { ProjectFinancePanel } from "@/components/ProjectFinancePanel";
-import { Gauge } from "@/components/Gauge";
 
 function Stat({
   label,
@@ -139,35 +138,6 @@ export function ProjectDashboard({
           Budget used
         </p>
       </section>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Gauge
-          value={used === null ? "—" : `${used}%`}
-          label="Budget used"
-          sub={
-            base === null
-              ? "no PO value yet"
-              : `of ${rs(base)}`
-          }
-          color={used !== null && used > 100 ? "#fb7185" : "#10b981"}
-          percent={used ?? 0}
-        />
-        <Gauge
-          value={
-            summary.expenses > 0
-              ? `${Math.round((summary.receipts / summary.expenses) * 100)}%`
-              : "—"
-          }
-          label="Receipts vs spend"
-          sub={`${rs(summary.receipts)} of ${rs(summary.expenses)}`}
-          color="#3b82f6"
-          percent={
-            summary.expenses > 0
-              ? (summary.receipts / summary.expenses) * 100
-              : 0
-          }
-        />
-      </div>
 
       <ProjectFinancePanel
         projectId={summary.project.projectId}
