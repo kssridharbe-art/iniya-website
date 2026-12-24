@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { CompanySummary, ProjectSummary } from "@/types";
 import { rs, pct } from "@/lib/format";
 
@@ -50,77 +49,10 @@ function barColor(percent: number | null) {
   return "#10b981";
 }
 
-function ProjectCard({
-  p,
-  canEdit,
-}: {
-  p: ProjectSummary;
-  canEdit: boolean;
-}) {
-  const router = useRouter();
-  const [busy, setBusy] = useState<"complete" | "delete" | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+function ProjectCard({ p }: { p: ProjectSummary }) {
   const base = p.project.approvedBudget ?? p.project.contractValue;
   const used = pct(p.expenses, base);
   const completed = (p.project.projectStatus || "").toLowerCase() === "completed";
-
-  async function setStatus(status: string) {
-    setBusy("complete");
-    setErr(null);
-    try {
-      const res = await fetch("/api/projects", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: p.project.projectId,
-          contractValue: p.project.contractValue,
-          approvedBudget: p.project.approvedBudget,
-          client: p.project.client,
-          startDate: p.project.startDate,
-          targetCompletion: p.project.targetCompletion,
-          projectStatus: status,
-          notes: p.project.notes,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setErr(json.error ?? "Could not update the project.");
-        return;
-      }
-      router.refresh();
-    } catch {
-      setErr("Network error.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function remove() {
-    const ok = window.confirm(
-      `Delete ${p.project.projectName} (${p.project.projectId})?\n\n` +
-        "This removes the project and every transaction that belongs to it. " +
-        "It cannot be undone.",
-    );
-    if (!ok) return;
-    setBusy("delete");
-    setErr(null);
-    try {
-      const res = await fetch(
-        `/api/projects?projectId=${encodeURIComponent(p.project.projectId)}`,
-        { method: "DELETE" },
-      );
-      const json = await res.json();
-      if (!res.ok) {
-        setErr(json.error ?? "Could not delete the project.");
-        return;
-      }
-      router.refresh();
-    } catch {
-      setErr("Network error.");
-    } finally {
-      setBusy(null);
-    }
-  }
 
   return (
     <article className="overflow-hidden rounded-2xl border border-[#1b2637] bg-[#0b1220]">
@@ -192,48 +124,12 @@ function ProjectCard({
             Transactions
           </Link>
         </div>
-
-        {canEdit && (
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setStatus(completed ? "Active" : "Completed")}
-              disabled={busy !== null}
-              className="rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-300 disabled:opacity-50"
-            >
-              {busy === "complete"
-                ? "Saving…"
-                : completed
-                  ? "↺ Reopen"
-                  : "✓ Mark completed"}
-            </button>
-            <button
-              type="button"
-              onClick={remove}
-              disabled={busy !== null}
-              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 disabled:opacity-50"
-            >
-              {busy === "delete" ? "Deleting…" : "Delete"}
-            </button>
-          </div>
-        )}
-        {err && (
-          <p className="mt-2 text-[11px]" style={{ color: "var(--bad)" }}>
-            {err}
-          </p>
-        )}
       </div>
     </article>
   );
 }
 
-export function PortfolioView({
-  summary,
-  canEdit = false,
-}: {
-  summary: CompanySummary;
-  canEdit?: boolean;
-}) {
+export function PortfolioView({ summary }: { summary: CompanySummary }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All Statuses");
 
@@ -339,7 +235,7 @@ export function PortfolioView({
 
       <div className="grid gap-4 md:grid-cols-2">
         {filtered.map((p) => (
-          <ProjectCard key={p.project.projectId} p={p} canEdit={canEdit} />
+          <ProjectCard key={p.project.projectId} p={p} />
         ))}
       </div>
     </div>

@@ -90,8 +90,16 @@ export default async function ProjectsPage() {
                   className="mt-3 block rounded-lg bg-emerald-500 px-3 py-2 text-center text-xs font-semibold text-[#0a1019]"
                   href={`/projects/${p.project.projectId}`}
                 >
-                  {canManageProjects(user) ? "View / edit project" : "View project"}
+                  {canManageProjects(user) ? "View project" : "View project"}
                 </Link>
+                {canManageProjects(user) && (
+                  <Link
+                    className="mt-2 block rounded-lg border border-[#22304a] bg-[#0e1624] px-3 py-2 text-center text-xs font-semibold text-slate-300"
+                    href={`/projects/${p.project.projectId}/edit`}
+                  >
+                    Edit project
+                  </Link>
+                )}
               </section>
             );
           })}

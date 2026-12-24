@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser, canManageProjects, canAccessProject } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
@@ -8,9 +9,6 @@ import {
   summarize,
 } from "@/lib/data";
 import { isConfigured } from "@/lib/env";
-import { rs, pct } from "@/lib/format";
-import { ProjectEditor } from "@/components/ProjectEditor";
-import { ProjectActions } from "@/components/ProjectActions";
 import { ProjectDashboard } from "@/components/ProjectDashboard";
 import { ProjectDocuments } from "@/components/ProjectDocuments";
 
@@ -93,16 +91,14 @@ export default async function ProjectDetailPage({
 
       {canManageProjects(user) && (
         <div className="mt-4">
-          <ProjectEditor project={summary.project} canEdit />
+          <Link
+            href={`/projects/${projectId}/edit`}
+            className="block rounded-lg border border-[#22304a] bg-[#0e1624] px-3 py-2 text-center text-xs font-semibold text-slate-300"
+          >
+            Edit project settings
+          </Link>
         </div>
       )}
-
-      <div className="mt-4">
-        <ProjectActions
-          project={summary.project}
-          canEdit={canManageProjects(user)}
-        />
-      </div>
     </AppShell>
   );
 }

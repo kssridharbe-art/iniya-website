@@ -1,4 +1,4 @@
-import { requireUser, canManageProjects } from "@/lib/auth/current-user";
+import { requireUser } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
 import { PortfolioView } from "@/components/PortfolioView";
 import {
@@ -47,7 +47,7 @@ export default async function DashboardPage() {
       projects={summary.projects.map((p) => p.project)}
       title="Project Storage"
     >
-      <PortfolioView summary={summary} canEdit={canManageProjects(user)} />
+      <PortfolioView summary={summary} />
     </AppShell>
   );
 }
