@@ -41,6 +41,10 @@ export function ProjectFinancePanel({
   projectId,
   canEdit,
   onFinance,
+  incomeReceived = 0,
+  incomeInvoiced = 0,
+  incomePo = 0,
+  incomeRows = [],
 }: {
   projectId: string;
   canEdit: boolean;
@@ -49,6 +53,13 @@ export function ProjectFinancePanel({
    * the same numbers as the gauges.
    */
   onFinance?: (totals: FinanceTotals | null) => void;
+  /** Income entries tagged "Amount received" for this project. */
+  incomeReceived?: number;
+  /** Income entries tagged "Invoice raised" for this project. */
+  incomeInvoiced?: number;
+  /** Income entries tagged "PO" for this project. */
+  incomePo?: number;
+  incomeRows?: { date: string; amount: number; payee: string }[];
 }) {
   const router = useRouter();
   const [finance, setFinance] = useState<ProjectFinance | null>(null);
@@ -63,11 +74,11 @@ export function ProjectFinancePanel({
       return;
     }
     onFinance({
-      poBasic: finance.po?.basic ?? 0,
-      invoicedBasic: finance.invoices.reduce((s, d) => s + d.basic, 0),
-      received: finance.receipts.reduce((s, r) => s + r.amount, 0),
+      poBasic: (finance.po?.basic ?? 0) + incomePo,
+      invoicedBasic: finance.invoices.reduce((s, d) => s + d.basic, 0) + incomeInvoiced,
+      received: finance.receipts.reduce((s, r) => s + r.amount, 0) + incomeReceived,
     });
-  }, [finance, onFinance]);
+  }, [finance, onFinance, incomeReceived, incomeInvoiced, incomePo]);
 
   useEffect(() => {
     let alive = true;
@@ -127,14 +138,16 @@ export function ProjectFinancePanel({
   const po = finance.po;
   const invoices = finance.invoices;
   const receipts = finance.receipts;
-  const invoicedBasic = invoices.reduce((s, d) => s + d.basic, 0);
+  // Each bucket = the Finance-tab figures plus Income entries tagged for it in
+  // Add Entry, so the three gauges read the same numbers the entry form writes.
+  const invoicedBasic = invoices.reduce((s, d) => s + d.basic, 0) + incomeInvoiced;
   const invoicedGst = Math.round(invoicedBasic * 0.18);
-  const received = receipts.reduce((s, r) => s + r.amount, 0);
+  const received = receipts.reduce((s, r) => s + r.amount, 0) + incomeReceived;
 
   // Gauges are on the basic (without GST) figures. Raised and remaining are
   // measured against the PO value; received is the actual receipts total
   // measured against invoices raised.
-  const poBasic = po?.basic ?? 0;
+  const poBasic = (po?.basic ?? 0) + incomePo;
   const remainingBasic = poBasic - invoicedBasic;
   const raisedPct = poBasic > 0 ? (invoicedBasic / poBasic) * 100 : 0;
   const receivedPct = invoicedBasic > 0 ? (received / invoicedBasic) * 100 : 0;
@@ -236,7 +249,7 @@ export function ProjectFinancePanel({
             />
             <Gauge
               value={`${Math.round(receivedPct)}%`}
-              label="Invoice received"
+              label="Amount received"
               sub={`${rs(received)} of ${rs(invoicedBasic)}`}
               color="#3b82f6"
               percent={receivedPct}
@@ -251,7 +264,7 @@ export function ProjectFinancePanel({
           </div>
           <p className="mt-2 text-[10px] text-slate-500">
             All three are on basic amounts (without GST). Invoice raised ={" "}
-            {rs(invoicedBasic)} of the PO {rs(poBasic)}; invoice received ={" "}
+            {rs(invoicedBasic)} of the PO {rs(poBasic)}; amount received ={" "}
             {rs(received)} against invoices raised {rs(invoicedBasic)};
             remaining = {rs(remainingBasic)} left to invoice.
           </p>
@@ -284,20 +297,23 @@ export function ProjectFinancePanel({
         />
       )}
 
-      {receipts.length > 0 ? (
-        <ReceiptsSection receipts={receipts} invoiced={invoicedBasic + invoicedGst} />
+      {receipts.length > 0 || incomeRows.length > 0 ? (
+        <ReceiptsSection
+          receipts={[...receipts, ...incomeRows]}
+          invoiced={invoicedBasic + invoicedGst}
+        />
       ) : (
         <EmptyCard
-          title="Invoice received"
+          title="Amount received"
           text={
             canEdit
-              ? "No receipts yet. Use Edit Receipts to add them."
+              ? "No receipts yet. Use Edit Receipts, or add an Income entry tagged Amount received."
               : "No receipts recorded yet."
           }
         />
       )}
 
-      {po && invoices.length > 0 && receipts.length > 0 && (
+      {po && invoices.length > 0 && (receipts.length > 0 || incomeRows.length > 0) && (
         <BalanceSection
           poBasic={po.basic}
           invoicedBasic={invoicedBasic}

@@ -80,7 +80,7 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
           <p className="tabular font-semibold text-slate-200">{rs(p.expenses)}</p>
         </div>
         <div className="rounded-lg border border-[#1b2637] bg-[#0e1624] p-2">
-          <p className="text-slate-500">Receipts</p>
+          <p className="text-slate-500">Amount received</p>
           <p className="tabular font-semibold text-slate-200">{rs(p.receipts)}</p>
         </div>
         <div className="rounded-lg border border-[#1b2637] bg-[#0e1624] p-2">

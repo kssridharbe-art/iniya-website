@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { rs, pct } from "@/lib/format";
+import { incomeTotals } from "@/lib/income-kind";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
 import {
@@ -52,6 +53,9 @@ export function ProjectDashboard({
       ? poBasic
       : summary.project.approvedBudget ?? summary.project.contractValue;
   const used = pct(summary.expenses, base);
+  // Income entries tagged "Amount received" count as money received alongside
+  // the Finance-tab receipts, so a ₹1 lakh income entry shows in the total.
+  const income = incomeTotals(transactions);
 
 
 
@@ -147,6 +151,10 @@ export function ProjectDashboard({
         projectId={summary.project.projectId}
         canEdit={canEdit}
         onFinance={setFinance}
+        incomeReceived={income.received}
+        incomeInvoiced={income.invoiced}
+        incomePo={income.po}
+        incomeRows={income.receivedRows}
       />
 
       <div className="grid grid-cols-2 gap-3">
@@ -164,7 +172,9 @@ export function ProjectDashboard({
         />
         <Stat label="Expenses" value={rs(summary.expenses)} />
         <Stat
-          label="Invoice received"
+          label="Amount received"
+          // Before the finance card reports, summary.receipts already counts
+          // every Income entry, so it is used as-is (no double count).
           value={rs(finance ? finance.received : summary.receipts)}
         />
         <Stat

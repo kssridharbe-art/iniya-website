@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { extractReceipt, type ExtractedReceipt } from "@/lib/receipt-extract";
+import { INCOME_KINDS, withIncomeKind, type IncomeKind } from "@/lib/income-kind";
 
 interface Props {
   projects: { id: string; name: string }[];
@@ -40,6 +41,8 @@ function makeKey(): string {
 export function EntryForm({ projects, categories }: Props) {
   const router = useRouter();
   const [type, setType] = useState<"Expense" | "Income">("Expense");
+  // Income entries: which bucket this money belongs to.
+  const [incomeKind, setIncomeKind] = useState<IncomeKind>("Amount received");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [idemKey, setIdemKey] = useState(makeKey);
@@ -332,7 +335,9 @@ export function EntryForm({ projects, categories }: Props) {
       paymentMode,
       paymentStatus,
       billProofLink,
-      remarks,
+      // Income entries carry their bucket (Amount received / Invoice raised /
+      // PO) as a kind: tag in Remarks so the dashboard can total them.
+      remarks: type === "Income" ? withIncomeKind(remarks, incomeKind) : remarks,
       idempotencyKey: idemKey,
     };
 
@@ -606,6 +611,23 @@ export function EntryForm({ projects, categories }: Props) {
               </button>
             ))}
           </div>
+
+          {type === "Income" && (
+            <label className="field">
+              This income is for
+              <select
+                name="incomeKind"
+                value={incomeKind}
+                onChange={(e) => setIncomeKind(e.target.value as IncomeKind)}
+              >
+                {INCOME_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className="field">
             Date

@@ -11,7 +11,7 @@ function shortDate(iso: string) {
 }
 
 /**
- * Invoice received summary: total collected, with a tap-to-expand list of
+ * Amount received summary: total collected, with a tap-to-expand list of
  * each receipt (date and amount).
  */
 export function ReceiptsSection({
@@ -35,7 +35,7 @@ export function ReceiptsSection({
       >
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Invoice received
+            Amount received
           </p>
           <h3 className="mt-1 text-sm font-bold text-white">
             {receipts.length} payments
