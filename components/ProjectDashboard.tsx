@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { rs, pct } from "@/lib/format";
 import type { ProjectSummary, Transaction } from "@/types";
 import { CategoryBreakdown } from "@/components/CategoryBreakdown";
@@ -39,7 +40,14 @@ export function ProjectDashboard({
   transactions: Transaction[];
   canEdit?: boolean;
 }) {
-  const base = summary.project.approvedBudget ?? summary.project.contractValue;
+  // Budget used is measured against the PO basic (without GST), the same
+  // figure the finance gauges use. Falls back to the project record until the
+  // finance card reports its PO.
+  const [poBasic, setPoBasic] = useState<number | null>(null);
+  const base =
+    poBasic !== null && poBasic > 0
+      ? poBasic
+      : summary.project.approvedBudget ?? summary.project.contractValue;
   const used = pct(summary.expenses, base);
 
 
@@ -164,12 +172,17 @@ export function ProjectDashboard({
       <ProjectFinancePanel
         projectId={summary.project.projectId}
         canEdit={canEdit}
+        onPoBasic={setPoBasic}
       />
 
       <div className="grid grid-cols-2 gap-3">
         <Stat
           label="PO value"
-          value={rs(summary.project.contractValue)}
+          value={rs(
+            poBasic !== null && poBasic > 0
+              ? poBasic
+              : summary.project.contractValue,
+          )}
         />
         <Stat
           label="Invoice raised"

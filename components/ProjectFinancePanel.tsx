@@ -34,15 +34,23 @@ function newId(prefix: string) {
 export function ProjectFinancePanel({
   projectId,
   canEdit,
+  onPoBasic,
 }: {
   projectId: string;
   canEdit: boolean;
+  /** Reports the PO basic (without GST) so the dashboard can use the same figure. */
+  onPoBasic?: (basic: number | null) => void;
 }) {
   const router = useRouter();
   const [finance, setFinance] = useState<ProjectFinance | null>(null);
   const [editing, setEditing] = useState<EditKind>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!onPoBasic) return;
+    onPoBasic(finance?.po?.basic ?? null);
+  }, [finance, onPoBasic]);
 
   useEffect(() => {
     let alive = true;
