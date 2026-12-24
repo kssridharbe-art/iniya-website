@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { requireUser, canManageProjects } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
-import { getProjects, getTransactions, summarize } from "@/lib/data";
+import {
+  getFinanceReceiptsByProject,
+  getProjects,
+  getTransactions,
+  summarize,
+} from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { rs, pct } from "@/lib/format";
 import { NewProjectForm } from "@/components/NewProjectForm";
@@ -21,11 +26,12 @@ export default async function ProjectsPage() {
 
   let summary: Awaited<ReturnType<typeof summarize>> | null = null;
   try {
-    const [projects, transactions] = await Promise.all([
+    const [projects, transactions, financeReceipts] = await Promise.all([
       getProjects(),
       getTransactions(),
+      getFinanceReceiptsByProject(),
     ]);
-    summary = summarize(projects, transactions);
+    summary = summarize(projects, transactions, financeReceipts);
   } catch (e) {
     console.error("Projects load failed", e);
   }

@@ -6,6 +6,7 @@
   Split,
   Transaction,
 } from "@/types";
+import { incomeTotals } from "@/lib/income-kind";
 
 /**
  * Data provider switch.
@@ -87,10 +88,15 @@ export async function setUserPassword(
     return (await import("@/lib/data/demo")).setUserPassword(email, passwordHash);
   }
   if (backend() === "google") {
-    return (await import("@/lib/google-sheets/repository")).setUserPassword(
+    const ok = await (await import("@/lib/google-sheets/repository")).setUserPassword(
       email,
       passwordHash,
     );
+    if (ok) {
+      const { mirrorUserPassword } = await import("@/lib/excel/mirror");
+      await mirrorUserPassword(email, passwordHash);
+    }
+    return ok;
   }
   return (await import("@/lib/excel/repository")).setUserPassword(
     email,
@@ -106,7 +112,15 @@ export async function setUserRole(
     return (await import("@/lib/data/demo")).setUserRole(email, role);
   }
   if (backend() === "google") {
-    return (await import("@/lib/google-sheets/repository")).setUserRole(email, role);
+    const ok = await (await import("@/lib/google-sheets/repository")).setUserRole(
+      email,
+      role,
+    );
+    if (ok) {
+      const { mirrorUserRole } = await import("@/lib/excel/mirror");
+      await mirrorUserRole(email, role);
+    }
+    return ok;
   }
   const { readTableRows, updateTableRow, serializeWrite } = await import(
     "@/lib/excel/workbook"
@@ -146,7 +160,10 @@ export async function appendSplit(s: Split): Promise<void> {
     return (await import("@/lib/data/demo")).appendSplit(s);
   }
   if (backend() === "google") {
-    return (await import("@/lib/google-sheets/repository")).appendSplit(s);
+    await (await import("@/lib/google-sheets/repository")).appendSplit(s);
+    const { mirrorSplit } = await import("@/lib/excel/mirror");
+    await mirrorSplit(s);
+    return;
   }
   throw new Error("Splits are only supported on the Google Sheets backend");
 }
@@ -159,10 +176,15 @@ export async function updateSplitRemarks(
     return (await import("@/lib/data/demo")).updateSplitRemarks(splitId, remarks);
   }
   if (backend() === "google") {
-    return (await import("@/lib/google-sheets/repository")).updateSplitRemarks(
+    const ok = await (await import("@/lib/google-sheets/repository")).updateSplitRemarks(
       splitId,
       remarks,
     );
+    if (ok) {
+      const { mirrorSplitRemarks } = await import("@/lib/excel/mirror");
+      await mirrorSplitRemarks(splitId, remarks);
+    }
+    return ok;
   }
   throw new Error("Splits are only supported on the Google Sheets backend");
 }
@@ -172,7 +194,11 @@ export async function appendTransaction(t: Transaction): Promise<void> {
     return (await import("@/lib/data/demo")).appendTransaction(t);
   }
   if (backend() === "google") {
-    return (await import("@/lib/google-sheets/repository")).appendTransaction(t);
+    await (await import("@/lib/google-sheets/repository")).appendTransaction(t);
+    // Excel backup: every income / expense entry also lands in the workbook.
+    const { mirrorTransaction } = await import("@/lib/excel/mirror");
+    await mirrorTransaction(t);
+    return;
   }
   return (await import("@/lib/excel/repository")).appendTransaction(t);
 }
@@ -182,7 +208,10 @@ export async function appendProject(p: Project): Promise<void> {
     return (await import("@/lib/data/demo")).appendProject(p);
   }
   if (backend() === "google") {
-    return (await import("@/lib/google-sheets/repository")).appendProject(p);
+    await (await import("@/lib/google-sheets/repository")).appendProject(p);
+    const { mirrorProject } = await import("@/lib/excel/mirror");
+    await mirrorProject(p);
+    return;
   }
   const { appendTableRow, serializeWrite } = await import("@/lib/excel/workbook");
   await serializeWrite(async () => {
@@ -209,10 +238,13 @@ export async function updateProject(
     return (await import("@/lib/data/demo")).updateProjectRow(projectId, patch);
   }
   if (backend() === "google") {
-    return (await import("@/lib/google-sheets/repository")).updateProjectRow(
+    await (await import("@/lib/google-sheets/repository")).updateProjectRow(
       projectId,
       patch,
     );
+    const { mirrorProjectUpdate } = await import("@/lib/excel/mirror");
+    await mirrorProjectUpdate(projectId, patch);
+    return;
   }
   const { readTableRows, updateTableRow, serializeWrite } = await import(
     "@/lib/excel/workbook"
@@ -238,9 +270,37 @@ export async function updateProject(
   });
 }
 
+/**
+ * Amount received per project from the Finance tab's Receipt rows.
+ *
+ * The dashboard's "Amount received" is Finance-tab receipts + Income entries
+ * tagged Amount received. Every screen that shows that figure must use the
+ * same sum, so summarize() takes this map and adds it to the Income total.
+ */
+export async function getFinanceReceiptsByProject(): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (backend() === "demo") {
+    const { getDemoFinance } = await import("@/lib/data/demo");
+    const projects = await getProjects();
+    for (const p of projects) {
+      const f = await getDemoFinance(p.projectId);
+      out[p.projectId] = f.receipts.reduce((s, r) => s + r.amount, 0);
+    }
+    return out;
+  }
+  if (backend() === "google") {
+    const { getFinanceReceiptsByProject } = await import(
+      "@/lib/google-sheets/repository"
+    );
+    return getFinanceReceiptsByProject();
+  }
+  return out;
+}
+
 export function summarize(
   projects: Project[],
   transactions: Transaction[],
+  financeReceipts: Record<string, number> = {},
 ): CompanySummary {
   // Pure function, identical for both backends. Kept here so the pages import
   // one module.
@@ -249,9 +309,11 @@ export function summarize(
     const expenses = rows
       .filter((t) => t.transactionType === "Expense")
       .reduce((s, t) => s + t.amount, 0);
-    const receipts = rows
-      .filter((t) => t.transactionType === "Income")
-      .reduce((s, t) => s + t.amount, 0);
+    // Amount received = Finance-tab receipts + Income entries tagged
+    // "Amount received" (untagged Income entries count as Amount received).
+    // Same sum the project dashboard shows.
+    const receipts =
+      incomeTotals(rows).received + (financeReceipts[project.projectId] ?? 0);
     const supplierPayments = rows
       .filter((t) => t.transactionType === "Expense" && t.paymentStatus !== "Unpaid")
       .reduce((s, t) => s + t.amount, 0);
@@ -319,6 +381,29 @@ export async function getFinance(
     return getProjectFinance(projectId);
   }
   return null;
+}
+
+/**
+ * Save one project's finance (PO, invoices, receipts) and mirror it into the
+ * Excel workbook so the backup carries the same PO / invoice / receipt rows.
+ */
+export async function saveFinance(
+  finance: import("@/lib/project-finance").ProjectFinance,
+  enteredBy: string,
+): Promise<void> {
+  if (backend() === "demo") {
+    const { saveDemoFinance } = await import("@/lib/data/demo");
+    await saveDemoFinance(finance);
+    return;
+  }
+  if (backend() === "google") {
+    const { saveProjectFinance } = await import("@/lib/google-sheets/repository");
+    await saveProjectFinance(finance, enteredBy);
+    const { mirrorFinance } = await import("@/lib/excel/mirror");
+    await mirrorFinance(finance, enteredBy);
+    return;
+  }
+  throw new Error("Finance editing needs the Google Sheets backend");
 }
 
 export function newTransactionId(projectId: string): string {

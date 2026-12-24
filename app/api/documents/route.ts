@@ -142,6 +142,8 @@ export async function POST(request: Request) {
     if (backend() === "google") {
       const { saveDocument } = await import("@/lib/google-sheets/repository");
       const saved = await saveDocument(doc, bytes);
+      const { mirrorDocument } = await import("@/lib/excel/mirror");
+      await mirrorDocument(saved);
       return NextResponse.json({ document: toProjectDocument(saved) });
     }
     return NextResponse.json(
@@ -177,6 +179,8 @@ export async function DELETE(request: Request) {
     if (backend() === "google") {
       const { deleteDocument } = await import("@/lib/google-sheets/repository");
       await deleteDocument(id);
+      const { mirrorDocumentDelete } = await import("@/lib/excel/mirror");
+      await mirrorDocumentDelete(id);
       return NextResponse.json({ ok: true });
     }
     return NextResponse.json({ ok: true });

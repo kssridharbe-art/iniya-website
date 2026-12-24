@@ -1,6 +1,11 @@
 import { requireUser } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
-import { getProjects, getTransactions, summarize } from "@/lib/data";
+import {
+  getFinanceReceiptsByProject,
+  getProjects,
+  getTransactions,
+  summarize,
+} from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { rs } from "@/lib/format";
 
@@ -20,9 +25,13 @@ export default async function PaymentsPage() {
   let summary: Awaited<ReturnType<typeof summarize>> | null = null;
   let transactions: Awaited<ReturnType<typeof getTransactions>> = [];
   try {
-    const [projects, tx] = await Promise.all([getProjects(), getTransactions()]);
+    const [projects, tx, financeReceipts] = await Promise.all([
+      getProjects(),
+      getTransactions(),
+      getFinanceReceiptsByProject(),
+    ]);
     transactions = tx;
-    summary = summarize(projects, tx);
+    summary = summarize(projects, tx, financeReceipts);
   } catch (e) {
     console.error("Payments load failed", e);
   }

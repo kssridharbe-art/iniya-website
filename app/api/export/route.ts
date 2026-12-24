@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { isConfigured } from "@/lib/env";
 import { getFinance, getProjects, getTransactions, summarize } from "@/lib/data";
 import { gstOf } from "@/lib/project-finance";
+import { incomeTotals } from "@/lib/income-kind";
 
 /**
  * Project export for the header chips.
@@ -34,19 +35,28 @@ export async function GET(request: Request) {
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
-    const summary = summarize([project], transactions).projects[0];
-    const rows = transactions
-      .filter((t) => t.projectId === projectId)
-      .sort((a, b) => (a.transactionDate < b.transactionDate ? 1 : -1));
-    const categories = summary.byCategory;
-
     const poBasic = finance?.po?.basic ?? 0;
     const invoices = finance?.invoices ?? [];
     const receipts = finance?.receipts ?? [];
     const invoicedBasic = invoices.reduce((s, d) => s + d.basic, 0);
     const invoicedGst = Math.round(invoicedBasic * 0.18);
     const received = receipts.reduce((s, r) => s + r.amount, 0);
+    const summary = summarize([project], transactions, {
+      [projectId]: received,
+    }).projects[0];
+    const rows = transactions
+      .filter((t) => t.projectId === projectId)
+      .sort((a, b) => (a.transactionDate < b.transactionDate ? 1 : -1));
+    const categories = summary.byCategory;
     const remaining = poBasic - invoicedBasic;
+    // Amount received = Finance-tab receipts + Income entries tagged Amount
+    // received, the same figure the dashboard shows.
+    const amountReceived = summary.receipts;
+    const incomeReceivedRows = incomeTotals(rows).receivedRows.map((r) => ({
+      date: r.date,
+      amount: r.amount,
+    }));
+    const allReceipts = [...receipts, ...incomeReceivedRows];
 
     if (format === "pdf") {
       const { jsPDF } = await import("jspdf");
@@ -77,10 +87,10 @@ export async function GET(request: Request) {
         ["Invoice raised (basic)", money(invoicedBasic)],
         ["Invoice raised (GST 18%)", money(invoicedGst)],
         ["Invoice raised (total)", money(invoicedBasic + invoicedGst)],
-        ["Invoice received", money(received)],
+        ["Amount received", money(amountReceived)],
         ["Invoice remaining (basic)", money(remaining)],
         ["Invoices", String(invoices.length)],
-        ["Receipts", String(receipts.length)],
+        ["Receipts", String(allReceipts.length)],
       ];
       for (const [label, value] of financeLines) {
         doc.text(label, 40, y);
@@ -95,7 +105,6 @@ export async function GET(request: Request) {
       doc.setFontSize(10);
       const totals: [string, string][] = [
         ["Expenses", money(summary.expenses)],
-        ["Customer receipts", money(summary.receipts)],
         ["Net cash", money(summary.netCash)],
         ["Supplier payments", money(summary.supplierPayments)],
       ];
@@ -147,13 +156,13 @@ export async function GET(request: Request) {
         }
       }
 
-      if (receipts.length > 0) {
+      if (allReceipts.length > 0) {
         y += 12;
         doc.setFontSize(12);
-        doc.text("Receipts", 40, y);
+        doc.text("Amount received", 40, y);
         y += 16;
         doc.setFontSize(9);
-        for (const r of receipts) {
+        for (const r of allReceipts) {
           doc.text(`${r.date}   ${money(r.amount)}`, 40, y);
           y += 12;
           if (y > 760) {
@@ -212,12 +221,11 @@ export async function GET(request: Request) {
       ["Invoice raised (basic)", invoicedBasic],
       ["Invoice raised (GST 18%)", invoicedGst],
       ["Invoice raised (total)", invoicedBasic + invoicedGst],
-      ["Invoice received", received],
+      ["Amount received", amountReceived],
       ["Invoice remaining (basic)", remaining],
       [],
       ["Project totals", ""],
       ["Expenses", summary.expenses],
-      ["Customer receipts", summary.receipts],
       ["Net cash", summary.netCash],
       ["Supplier payments", summary.supplierPayments],
     ];
@@ -253,12 +261,12 @@ export async function GET(request: Request) {
 
     const receiptRows: unknown[][] = [
       ["Date", "Amount"],
-      ...receipts.map((r) => [r.date, r.amount]),
+      ...allReceipts.map((r) => [r.date, r.amount]),
     ];
     XLSX.utils.book_append_sheet(
       wb,
       XLSX.utils.aoa_to_sheet(receiptRows),
-      "Receipts",
+      "Amount received",
     );
 
     const txRows: unknown[][] = [

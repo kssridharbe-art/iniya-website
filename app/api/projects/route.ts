@@ -1,6 +1,11 @@
 ﻿import { NextResponse } from "next/server";
 import { getCurrentUser, canManageProjects } from "@/lib/auth/current-user";
-import { getProjects, getTransactions, summarize } from "@/lib/data";
+import {
+  getFinanceReceiptsByProject,
+  getProjects,
+  getTransactions,
+  summarize,
+} from "@/lib/data";
 import { projectCreateSchema, projectUpdateSchema } from "@/lib/validation/schemas";
 import { isConfigured } from "@/lib/env";
 
@@ -11,11 +16,15 @@ export async function GET() {
     return NextResponse.json({ error: "Workbook not configured" }, { status: 503 });
   }
   try {
-    const [projects, transactions] = await Promise.all([
+    const [projects, transactions, financeReceipts] = await Promise.all([
       getProjects(),
       getTransactions(),
+      getFinanceReceiptsByProject(),
     ]);
-    return NextResponse.json({ projects, summary: summarize(projects, transactions) });
+    return NextResponse.json({
+      projects,
+      summary: summarize(projects, transactions, financeReceipts),
+    });
   } catch (e) {
     console.error("Project read failed", e);
     return NextResponse.json({ error: "Could not read projects" }, { status: 502 });

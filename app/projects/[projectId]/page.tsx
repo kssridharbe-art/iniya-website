@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
 import { requireUser, canManageProjects, canAccessProject } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
-import { getProjects, getTransactions, summarize } from "@/lib/data";
+import {
+  getFinanceReceiptsByProject,
+  getProjects,
+  getTransactions,
+  summarize,
+} from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 import { rs, pct } from "@/lib/format";
 import { ProjectEditor } from "@/components/ProjectEditor";
@@ -40,13 +45,14 @@ export default async function ProjectDetailPage({
   let projects;
   let transactions;
   try {
+    const financeReceipts = await getFinanceReceiptsByProject();
     [projects, transactions] = await Promise.all([
       getProjects(),
       getTransactions(),
     ]);
     const project = projects.find((p) => p.projectId === projectId);
     if (!project) notFound();
-    summary = summarize([project], transactions).projects[0];
+    summary = summarize([project], transactions, financeReceipts).projects[0];
   } catch (e) {
     console.error("Project detail load failed", e);
     return (

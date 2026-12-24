@@ -1,6 +1,11 @@
 ﻿import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { getProjects, getTransactions, summarize } from "@/lib/data";
+import {
+  getFinanceReceiptsByProject,
+  getProjects,
+  getTransactions,
+  summarize,
+} from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 
 export async function GET() {
@@ -11,12 +16,13 @@ export async function GET() {
   }
 
   try {
-    const [projects, transactions] = await Promise.all([
+    const [projects, transactions, financeReceipts] = await Promise.all([
       getProjects(),
       getTransactions(),
+      getFinanceReceiptsByProject(),
     ]);
 
-    const summary = summarize(projects, transactions);
+    const summary = summarize(projects, transactions, financeReceipts);
     return NextResponse.json(summary);
   } catch (e) {
     console.error("Dashboard read failed", e);

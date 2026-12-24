@@ -332,6 +332,27 @@ export async function getProjectFinance(
 }
 
 /**
+ * Receipt totals per project from the Finance tab, in one read.
+ * Used by summarize() so every screen shows the same Amount received.
+ */
+export async function getFinanceReceiptsByProject(): Promise<Record<string, number>> {
+  let rows: unknown[][];
+  try {
+    rows = await getValues(FINANCE_RANGE);
+  } catch {
+    return {};
+  }
+  const out: Record<string, number> = {};
+  for (const v of rows) {
+    if (str(v[1]) !== "Receipt") continue;
+    const id = str(v[0]);
+    if (!id) continue;
+    out[id] = (out[id] ?? 0) + (num(v[10]) ?? 0);
+  }
+  return out;
+}
+
+/**
  * Replace one project's rows in the Finance tab. Other projects' rows are
  * left untouched.
  */

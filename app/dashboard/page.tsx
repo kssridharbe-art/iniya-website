@@ -1,7 +1,12 @@
 import { requireUser } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
 import { PortfolioView } from "@/components/PortfolioView";
-import { getProjects, getTransactions, summarize } from "@/lib/data";
+import {
+  getFinanceReceiptsByProject,
+  getProjects,
+  getTransactions,
+  summarize,
+} from "@/lib/data";
 import { isConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -19,11 +24,12 @@ export default async function DashboardPage() {
 
   let summary;
   try {
-    const [projects, transactions] = await Promise.all([
+    const [projects, transactions, financeReceipts] = await Promise.all([
       getProjects(),
       getTransactions(),
+      getFinanceReceiptsByProject(),
     ]);
-    summary = summarize(projects, transactions);
+    summary = summarize(projects, transactions, financeReceipts);
   } catch (e) {
     console.error("Dashboard load failed", e);
     return (

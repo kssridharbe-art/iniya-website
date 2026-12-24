@@ -69,8 +69,8 @@ export async function PUT(request: Request) {
       return NextResponse.json({ ok: true });
     }
     if (backend() === "google") {
-      const { saveProjectFinance } = await import("@/lib/google-sheets/repository");
-      await saveProjectFinance(finance, user.email);
+      const { saveFinance } = await import("@/lib/data");
+      await saveFinance(finance, user.email);
       return NextResponse.json({ ok: true });
     }
     return NextResponse.json(
