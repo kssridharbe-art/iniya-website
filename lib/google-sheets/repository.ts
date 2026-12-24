@@ -1,4 +1,10 @@
-import { appendValues, ensureSheet, getValues, updateValues } from "@/lib/google-sheets/client";
+import {
+  appendValues,
+  deleteSheetRows,
+  ensureSheet,
+  getValues,
+  updateValues,
+} from "@/lib/google-sheets/client";
 import {
   FINANCE_HEADER,
   FINANCE_RANGE,
@@ -309,6 +315,57 @@ export async function updateProjectRow(
     ];
     // +2: header row plus 1-based row numbering.
     await updateValues(`Projects!A${idx + 2}:J${idx + 2}`, [merged]);
+  });
+}
+
+/**
+ * Delete one project and everything that belongs to it: its Projects row, its
+ * transactions, and its Finance / Documents rows when those tabs exist.
+ * Returns how many rows were removed from each tab.
+ */
+export async function deleteProject(
+  projectId: string,
+): Promise<{ project: number; transactions: number; finance: number; documents: number }> {
+  return serializeWrite(async () => {
+    const removed = { project: 0, transactions: 0, finance: 0, documents: 0 };
+
+    // Projects: the row whose Project ID matches.
+    const projects = await getValues("Projects!A2:J");
+    const projRows = projects
+      .map((r, i) => (str(r[0]) === projectId ? i + 2 : -1))
+      .filter((n) => n > 0);
+    removed.project = await deleteSheetRows("Projects", projRows);
+
+    // Transactions: every row whose Project ID (column C) matches.
+    const tx = await getValues("Transactions!A2:Q");
+    const txRows = tx
+      .map((r, i) => (str(r[2]) === projectId ? i + 2 : -1))
+      .filter((n) => n > 0);
+    removed.transactions = await deleteSheetRows("Transactions", txRows);
+
+    // Finance: column A is Project ID. Tab may not exist yet.
+    try {
+      const fin = await getValues("Finance!A2:M");
+      const finRows = fin
+        .map((r, i) => (str(r[0]) === projectId ? i + 2 : -1))
+        .filter((n) => n > 0);
+      removed.finance = await deleteSheetRows("Finance", finRows);
+    } catch {
+      removed.finance = 0;
+    }
+
+    // Documents: column A is Project ID.
+    try {
+      const docs = await getValues("Documents!A2:R");
+      const docRows = docs
+        .map((r, i) => (str(r[0]) === projectId ? i + 2 : -1))
+        .filter((n) => n > 0);
+      removed.documents = await deleteSheetRows("Documents", docRows);
+    } catch {
+      removed.documents = 0;
+    }
+
+    return removed;
   });
 }
 

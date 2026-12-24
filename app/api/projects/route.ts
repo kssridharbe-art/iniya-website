@@ -124,3 +124,37 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Could not update the workbook" }, { status: 502 });
   }
 }
+
+/**
+ * Delete a project and everything that belongs to it.
+ *   DELETE /api/projects?projectId=PRJ-007
+ * Removes the Projects row, its transactions, and its Finance / Documents rows.
+ */
+export async function DELETE(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!canManageProjects(user)) {
+    return NextResponse.json(
+      { error: "Only Admin or Accountant can delete projects" },
+      { status: 403 },
+    );
+  }
+  if (!isConfigured()) {
+    return NextResponse.json({ error: "Workbook not configured" }, { status: 503 });
+  }
+
+  const url = new URL(request.url);
+  const projectId = (url.searchParams.get("projectId") ?? "").trim();
+  if (!projectId) {
+    return NextResponse.json({ error: "projectId is required" }, { status: 400 });
+  }
+
+  try {
+    const { deleteProject } = await import("@/lib/data");
+    const removed = await deleteProject(projectId);
+    return NextResponse.json({ ok: true, projectId, removed });
+  } catch (e) {
+    console.error("Project delete failed", e);
+    return NextResponse.json({ error: "Could not delete the project" }, { status: 502 });
+  }
+}

@@ -158,6 +158,37 @@ export async function mirrorProjectUpdate(
   });
 }
 
+/**
+ * Remove a project and its rows from the Excel backup: tblProjects,
+ * tblTransactions, tblFinance and tblDocuments.
+ */
+export async function mirrorProjectDelete(projectId: string): Promise<void> {
+  await run("project delete", async () => {
+    await serializeWrite(async () => {
+      const tables: { name: string; col: number }[] = [
+        { name: "tblProjects", col: 0 },
+        { name: "tblTransactions", col: 2 },
+        { name: "tblFinance", col: 0 },
+        { name: "tblDocuments", col: 0 },
+      ];
+      for (const t of tables) {
+        let rows;
+        try {
+          rows = await readTableRows(t.name);
+        } catch {
+          continue; // table not present in this workbook
+        }
+        // Bottom-up so earlier indexes stay valid.
+        for (let i = rows.length - 1; i >= 0; i--) {
+          if (str(rows[i].values[t.col]) === projectId) {
+            await deleteTableRow(t.name, rows[i].index);
+          }
+        }
+      }
+    });
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Finance (PO / PO lines / Invoices / Receipts)
 // ---------------------------------------------------------------------------

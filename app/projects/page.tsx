@@ -66,6 +66,11 @@ export default async function ProjectsPage() {
                     {p.project.projectId}
                   </span>
                 </div>
+                {(p.project.projectStatus || "").toLowerCase() === "completed" && (
+                  <span className="mt-1 inline-block rounded-full border border-emerald-400/40 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                    ✓ Completed
+                  </span>
+                )}
                 <p className="text-xs text-slate-400">
                   {p.project.client} · {p.project.location}
                 </p>

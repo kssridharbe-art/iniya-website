@@ -10,6 +10,7 @@ import {
 import { isConfigured } from "@/lib/env";
 import { rs, pct } from "@/lib/format";
 import { ProjectEditor } from "@/components/ProjectEditor";
+import { ProjectActions } from "@/components/ProjectActions";
 import { ProjectDashboard } from "@/components/ProjectDashboard";
 import { ProjectDocuments } from "@/components/ProjectDocuments";
 
@@ -95,6 +96,13 @@ export default async function ProjectDetailPage({
           <ProjectEditor project={summary.project} canEdit />
         </div>
       )}
+
+      <div className="mt-4">
+        <ProjectActions
+          project={summary.project}
+          canEdit={canManageProjects(user)}
+        />
+      </div>
     </AppShell>
   );
 }

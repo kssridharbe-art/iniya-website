@@ -271,6 +271,48 @@ export async function updateProject(
 }
 
 /**
+ * Delete a project and everything that belongs to it (its Projects row, its
+ * transactions, and its Finance / Documents rows). Returns the row counts
+ * removed from each tab.
+ */
+export async function deleteProject(
+  projectId: string,
+): Promise<{ project: number; transactions: number; finance: number; documents: number }> {
+  if (backend() === "demo") {
+    return (await import("@/lib/data/demo")).deleteDemoProject(projectId);
+  }
+  if (backend() === "google") {
+    const { deleteProject: del } = await import("@/lib/google-sheets/repository");
+    const removed = await del(projectId);
+    const { mirrorProjectDelete } = await import("@/lib/excel/mirror");
+    await mirrorProjectDelete(projectId);
+    return removed;
+  }
+  // OneDrive Excel backend: delete the rows from the tables directly.
+  const { readTableRows, deleteTableRow, serializeWrite } = await import(
+    "@/lib/excel/workbook"
+  );
+  const removed = { project: 0, transactions: 0, finance: 0, documents: 0 };
+  await serializeWrite(async () => {
+    const projects = await readTableRows("tblProjects");
+    for (let i = projects.length - 1; i >= 0; i--) {
+      if (String(projects[i].values[0] ?? "").trim() === projectId) {
+        await deleteTableRow("tblProjects", projects[i].index);
+        removed.project++;
+      }
+    }
+    const tx = await readTableRows("tblTransactions");
+    for (let i = tx.length - 1; i >= 0; i--) {
+      if (String(tx[i].values[2] ?? "").trim() === projectId) {
+        await deleteTableRow("tblTransactions", tx[i].index);
+        removed.transactions++;
+      }
+    }
+  });
+  return removed;
+}
+
+/**
  * Amount received per project from the Finance tab's Receipt rows.
  *
  * The dashboard's "Amount received" is Finance-tab receipts + Income entries

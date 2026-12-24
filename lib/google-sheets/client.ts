@@ -150,3 +150,67 @@ export async function updateValues(range: string, values: unknown[][]): Promise<
     },
   );
 }
+
+/** The numeric sheetId of a tab (needed for row deletes). Null if missing. */
+export async function sheetIdOf(title: string): Promise<number | null> {
+  const res = await sheetsFetch("?fields=sheets.properties");
+  const json = (await res.json()) as {
+    sheets?: { properties?: { title?: string; sheetId?: number } }[];
+  };
+  const hit = (json.sheets ?? []).find((s) => s.properties?.title === title);
+  return hit?.properties?.sheetId ?? null;
+}
+
+/**
+ * Delete one row from a tab by its 1-based sheet row number (row 1 = header).
+ * Uses deleteDimension so the remaining rows shift up cleanly.
+ */
+export async function deleteSheetRow(title: string, rowNumber: number): Promise<boolean> {
+  const sheetId = await sheetIdOf(title);
+  if (sheetId === null) return false;
+  await sheetsFetch(":batchUpdate", {
+    method: "POST",
+    body: JSON.stringify({
+      requests: [
+        {
+          deleteDimension: {
+            range: {
+              sheetId,
+              dimension: "ROWS",
+              startIndex: rowNumber - 1,
+              endIndex: rowNumber,
+            },
+          },
+        },
+      ],
+    }),
+  });
+  return true;
+}
+
+/** Delete several rows from a tab, given their 1-based sheet row numbers. */
+export async function deleteSheetRows(
+  title: string,
+  rowNumbers: number[],
+): Promise<number> {
+  if (rowNumbers.length === 0) return 0;
+  const sheetId = await sheetIdOf(title);
+  if (sheetId === null) return 0;
+  // Bottom-up so earlier row numbers stay valid.
+  const sorted = [...rowNumbers].sort((a, b) => b - a);
+  const requests = sorted.map((n) => ({
+    deleteDimension: {
+      range: {
+        sheetId,
+        dimension: "ROWS",
+        startIndex: n - 1,
+        endIndex: n,
+      },
+    },
+  }));
+  await sheetsFetch(":batchUpdate", {
+    method: "POST",
+    body: JSON.stringify({ requests }),
+  });
+  return rowNumbers.length;
+}

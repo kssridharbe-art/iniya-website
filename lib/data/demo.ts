@@ -89,6 +89,22 @@ export async function updateProjectRow(
   Object.assign(p, patch);
 }
 
+export async function deleteDemoProject(
+  projectId: string,
+): Promise<{ project: number; transactions: number; finance: number; documents: number }> {
+  const beforeP = state.projects.length;
+  state.projects = state.projects.filter((p) => p.projectId !== projectId);
+  const beforeT = state.transactions.length;
+  state.transactions = state.transactions.filter((t) => t.projectId !== projectId);
+  delete state.finance[projectId];
+  return {
+    project: beforeP - state.projects.length,
+    transactions: beforeT - state.transactions.length,
+    finance: 0,
+    documents: 0,
+  };
+}
+
 export async function getDemoFinance(
   projectId: string,
 ): Promise<ProjectFinance> {
