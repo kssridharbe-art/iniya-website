@@ -131,12 +131,13 @@ export function ProjectFinancePanel({
   const invoicedGst = Math.round(invoicedBasic * 0.18);
   const received = receipts.reduce((s, r) => s + r.amount, 0);
 
-  // Gauges are all on the basic (without GST) figures, each measured against
-  // the PO value.
+  // Gauges are on the basic (without GST) figures. Raised and remaining are
+  // measured against the PO value; received is the actual receipts total
+  // measured against invoices raised.
   const poBasic = po?.basic ?? 0;
   const remainingBasic = poBasic - invoicedBasic;
   const raisedPct = poBasic > 0 ? (invoicedBasic / poBasic) * 100 : 0;
-  const receivedPct = poBasic > 0 ? (invoicedBasic / poBasic) * 100 : 0;
+  const receivedPct = invoicedBasic > 0 ? (received / invoicedBasic) * 100 : 0;
   const remainingPct = poBasic > 0 ? (remainingBasic / poBasic) * 100 : 0;
 
   function savePo(next: PoSummary | null) {
@@ -236,7 +237,7 @@ export function ProjectFinancePanel({
             <Gauge
               value={`${Math.round(receivedPct)}%`}
               label="Invoice received"
-              sub={`${rs(invoicedBasic)} of ${rs(poBasic)}`}
+              sub={`${rs(received)} of ${rs(invoicedBasic)}`}
               color="#3b82f6"
               percent={receivedPct}
             />
@@ -249,10 +250,10 @@ export function ProjectFinancePanel({
             />
           </div>
           <p className="mt-2 text-[10px] text-slate-500">
-            All three are on basic amounts (without GST), measured against the
-            PO value. Invoice raised = {rs(invoicedBasic)} of {rs(poBasic)};
-            invoice received = {rs(invoicedBasic)} of {rs(poBasic)}; remaining ={" "}
-            {rs(remainingBasic)} left to invoice.
+            All three are on basic amounts (without GST). Invoice raised ={" "}
+            {rs(invoicedBasic)} of the PO {rs(poBasic)}; invoice received ={" "}
+            {rs(received)} against invoices raised {rs(invoicedBasic)};
+            remaining = {rs(remainingBasic)} left to invoice.
           </p>
         </section>
       )}

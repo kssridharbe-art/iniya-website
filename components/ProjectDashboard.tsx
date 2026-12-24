@@ -165,11 +165,7 @@ export function ProjectDashboard({
         <Stat label="Expenses" value={rs(summary.expenses)} />
         <Stat
           label="Invoice received"
-          value={rs(
-            finance && finance.invoicedBasic > 0
-              ? finance.invoicedBasic
-              : summary.receipts,
-          )}
+          value={rs(finance ? finance.received : summary.receipts)}
         />
         <Stat
           label="Net cash"
