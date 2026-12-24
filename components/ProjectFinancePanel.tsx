@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { rsPaise } from "@/lib/format";
+import { rs, rsPaise } from "@/lib/format";
 import {
   gstOf,
   seedFinance,
@@ -15,6 +15,7 @@ import { PoSection } from "@/components/PoSection";
 import { InvoiceSection } from "@/components/InvoiceSection";
 import { ReceiptsSection } from "@/components/ReceiptsSection";
 import { BalanceSection } from "@/components/BalanceSection";
+import { Gauge } from "@/components/Gauge";
 
 type EditKind = "po" | "invoices" | "receipts" | null;
 
@@ -105,6 +106,13 @@ export function ProjectFinancePanel({
   const invoicedGst = Math.round(invoicedBasic * 0.18);
   const received = receipts.reduce((s, r) => s + r.amount, 0);
 
+  // Gauges are all on the basic (without GST) figures.
+  const poBasic = po?.basic ?? 0;
+  const remainingBasic = poBasic - invoicedBasic;
+  const raisedPct = poBasic > 0 ? (invoicedBasic / poBasic) * 100 : 0;
+  const receivedPct = invoicedBasic > 0 ? (received / invoicedBasic) * 100 : 0;
+  const remainingPct = poBasic > 0 ? (remainingBasic / poBasic) * 100 : 0;
+
   function savePo(next: PoSummary | null) {
     if (!finance) return;
     void persist({ ...finance, po: next });
@@ -181,6 +189,45 @@ export function ProjectFinancePanel({
           onSave={saveReceipts}
           onClose={() => setEditing(null)}
         />
+      )}
+
+      {poBasic > 0 && (
+        <section className="rounded-2xl border border-[#1b2637] bg-[#0b1220] p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            PO value (without GST)
+          </p>
+          <p className="tabular mt-1 text-lg font-bold text-white">
+            {rs(poBasic)}
+          </p>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            <Gauge
+              value={`${Math.round(raisedPct)}%`}
+              label="Invoice raised"
+              sub={`${rs(invoicedBasic)} of ${rs(poBasic)}`}
+              color="#10b981"
+              percent={raisedPct}
+            />
+            <Gauge
+              value={`${Math.round(receivedPct)}%`}
+              label="Invoice received"
+              sub={`${rs(received)} of ${rs(invoicedBasic)}`}
+              color="#3b82f6"
+              percent={receivedPct}
+            />
+            <Gauge
+              value={`${Math.round(remainingPct)}%`}
+              label="Invoice remaining"
+              sub={`${rs(remainingBasic)} of ${rs(poBasic)}`}
+              color={remainingBasic < 0 ? "#fb7185" : "#f59e0b"}
+              percent={remainingPct}
+            />
+          </div>
+          <p className="mt-2 text-[10px] text-slate-500">
+            All three are on basic amounts (without GST). Invoice raised ={" "}
+            {rs(invoicedBasic)} of the PO; received = {rs(received)} against
+            invoices raised; remaining = {rs(remainingBasic)} left to invoice.
+          </p>
+        </section>
       )}
 
       {po ? (
