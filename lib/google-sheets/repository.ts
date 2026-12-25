@@ -509,9 +509,106 @@ export async function getProjectDocuments(
     .sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
 }
 
+// ---------------------------------------------------------------------------
+// Document Files fallback tab
+//
+// When Google Drive is not available (Drive API disabled, or no
+// GOOGLE_DRIVE_FOLDER_ID set) the uploaded bytes are kept in the workbook
+// itself: one row per document, base64 split across columns E onward so no
+// cell goes over the 50,000-character limit.
+//   A Doc ID | B File Name | C Mime | D Size | E.. base64 chunks
+// ---------------------------------------------------------------------------
+const FILES_TAB = "Document Files";
+const FILES_HEADER = ["Doc ID", "File Name", "Mime", "Size", "Data"];
+const BASE64_CHUNK = 45000;
+
+function chunkBase64(b64: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < b64.length; i += BASE64_CHUNK) {
+    out.push(b64.slice(i, i + BASE64_CHUNK));
+  }
+  return out.length ? out : [""];
+}
+
+function colLetterAt(index: number): string {
+  let n = index;
+  let out = "";
+  while (n >= 0) {
+    out = String.fromCharCode(65 + (n % 26)) + out;
+    n = Math.floor(n / 26) - 1;
+  }
+  return out;
+}
+
+async function saveFileToSheet(
+  docId: string,
+  bytes: Buffer,
+  fileName: string,
+  mime: string,
+): Promise<void> {
+  await ensureTab(FILES_TAB, FILES_HEADER);
+  const existing = await getValues(`${FILES_TAB}!A2:ZZ`);
+  const kept = existing.filter((r) => str(r[0]) !== docId);
+  const chunks = chunkBase64(bytes.toString("base64"));
+  const row = [docId, fileName, mime, bytes.length, ...chunks];
+  const combined = [...kept, row];
+  const lastCol = colLetterAt(Math.max(4, 4 + chunks.length - 1));
+  await updateValues(`${FILES_TAB}!A2:${lastCol}${combined.length + 1}`, combined);
+  if (existing.length > combined.length) {
+    const blanks = Array.from({ length: existing.length - combined.length }, () =>
+      Array(5 + chunks.length).fill(""),
+    );
+    await updateValues(
+      `${FILES_TAB}!A${combined.length + 2}:${lastCol}${existing.length + 1}`,
+      blanks,
+    );
+  }
+}
+
+async function readFileFromSheet(
+  docId: string,
+): Promise<{ bytes: Buffer; mime: string; fileName: string } | null> {
+  let rows: unknown[][];
+  try {
+    rows = await getValues(`${FILES_TAB}!A2:ZZ`);
+  } catch {
+    return null;
+  }
+  const row = rows.find((r) => str(r[0]) === docId);
+  if (!row) return null;
+  const b64 = row.slice(4).map((c) => str(c)).join("");
+  if (!b64) return null;
+  return {
+    bytes: Buffer.from(b64, "base64"),
+    mime: str(row[2]) || "application/octet-stream",
+    fileName: str(row[1]) || docId,
+  };
+}
+
+async function deleteFileFromSheet(docId: string): Promise<void> {
+  try {
+    const rows = await getValues(`${FILES_TAB}!A2:ZZ`);
+    const kept = rows.filter((r) => str(r[0]) !== docId);
+    if (kept.length === rows.length) return;
+    if (kept.length > 0) {
+      await updateValues(`${FILES_TAB}!A2:ZZ${kept.length + 1}`, kept);
+    }
+    const blanks = Array.from({ length: rows.length - kept.length }, () =>
+      Array(20).fill(""),
+    );
+    await updateValues(
+      `${FILES_TAB}!A${kept.length + 2}:ZZ${rows.length + 1}`,
+      blanks,
+    );
+  } catch {
+    // Tab missing: nothing to clean up.
+  }
+}
+
 /**
  * Insert or replace one document row. When bytes are given they are uploaded
- * to Drive first and the returned file id / link are stored on the row.
+ * to Drive first and the returned file id / link are stored on the row. If
+ * Drive is unavailable the bytes are kept in the Document Files tab instead.
  */
 export async function saveDocument(
   doc: StoredDocument,
@@ -520,9 +617,19 @@ export async function saveDocument(
   let saved = doc;
   let replacedDriveId = "";
   if (bytes) {
-    const { uploadFile } = await import("@/lib/google-drive/client");
-    const { id, link } = await uploadFile(bytes, doc.fileName, doc.mime);
-    saved = { ...doc, driveFileId: id, driveLink: link };
+    let storedInSheet = false;
+    try {
+      const { uploadFile } = await import("@/lib/google-drive/client");
+      const { id, link } = await uploadFile(bytes, doc.fileName, doc.mime);
+      saved = { ...doc, driveFileId: id, driveLink: link };
+    } catch (e) {
+      console.error("Drive upload failed, storing file in the sheet", e);
+      storedInSheet = true;
+    }
+    if (storedInSheet) {
+      await saveFileToSheet(doc.id, bytes, doc.fileName, doc.mime);
+      saved = { ...doc, driveFileId: "", driveLink: "" };
+    }
     // Remember the previous file so it can be removed once the row is updated.
     try {
       const rows = await getValues(DOCUMENTS_RANGE);
@@ -593,16 +700,20 @@ export async function deleteDocument(id: string): Promise<void> {
     const { deleteFile } = await import("@/lib/google-drive/client");
     await deleteFile(driveFileId);
   }
+  await deleteFileFromSheet(id);
 }
 
-/** Download one document's bytes from Drive. */
+/** Download one document's bytes from Drive, or from the sheet file store. */
 export async function getDocumentFile(
   id: string,
 ): Promise<{ bytes: Buffer; mime: string; fileName: string } | null> {
   const docs = await getValues(DOCUMENTS_RANGE);
   const doc = docs.map(rowToDocument).find((d) => d && d.id === id);
-  if (!doc?.driveFileId) return null;
+  if (!doc) return null;
 
-  const { downloadFile } = await import("@/lib/google-drive/client");
-  return downloadFile(doc.driveFileId);
+  if (doc.driveFileId) {
+    const { downloadFile } = await import("@/lib/google-drive/client");
+    return downloadFile(doc.driveFileId);
+  }
+  return readFileFromSheet(id);
 }

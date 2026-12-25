@@ -146,8 +146,9 @@ export function toProjectDocument(d: StoredDocument): ProjectDocument {
     fileName: d.fileName,
     mime: d.mime,
     size: d.size,
-    href: d.driveFileId
-      ? `/api/documents/file?id=${encodeURIComponent(d.id)}`
-      : d.driveLink,
+    href:
+      d.driveFileId || d.source === "upload"
+        ? `/api/documents/file?id=${encodeURIComponent(d.id)}`
+        : d.driveLink,
   };
 }
