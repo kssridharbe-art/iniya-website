@@ -31,8 +31,15 @@ function privateKey(): string {
  * uploaded files. The folder must be created by a person in the company Drive
  * and shared with the service account email as Editor; its id goes here.
  */
+/**
+ * Default folder shared by the company for uploaded PO / invoice files.
+ * Used when GOOGLE_DRIVE_FOLDER_ID is not set in the environment.
+ */
+const DEFAULT_DRIVE_FOLDER_ID = "1ueLMJi4c4P7L_Nuzr3Mhjjk8mDejU-z_";
+
 export function driveFolderId(): string {
-  const v = (process.env.GOOGLE_DRIVE_FOLDER_ID ?? "").trim();
+  const v =
+    (process.env.GOOGLE_DRIVE_FOLDER_ID ?? "").trim() || DEFAULT_DRIVE_FOLDER_ID;
   if (!v) {
     throw new Error(
       "GOOGLE_DRIVE_FOLDER_ID is not set. Create a folder in Google Drive, share it with the service account email as Editor, and set GOOGLE_DRIVE_FOLDER_ID to the folder id (the part after /folders/ in its URL).",
