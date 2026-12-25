@@ -617,19 +617,11 @@ export async function saveDocument(
   let saved = doc;
   let replacedDriveId = "";
   if (bytes) {
-    let storedInSheet = false;
-    try {
-      const { uploadFile } = await import("@/lib/google-drive/client");
-      const { id, link } = await uploadFile(bytes, doc.fileName, doc.mime);
-      saved = { ...doc, driveFileId: id, driveLink: link };
-    } catch (e) {
-      console.error("Drive upload failed, storing file in the sheet", e);
-      storedInSheet = true;
-    }
-    if (storedInSheet) {
-      await saveFileToSheet(doc.id, bytes, doc.fileName, doc.mime);
-      saved = { ...doc, driveFileId: "", driveLink: "" };
-    }
+    // Uploaded files are stored in the workbook's Document Files tab. Google
+    // Drive is not used: a service account has no Drive storage quota, so it
+    // cannot create files in a My Drive folder even as an Editor.
+    await saveFileToSheet(doc.id, bytes, doc.fileName, doc.mime);
+    saved = { ...doc, driveFileId: "", driveLink: "" };
     // Remember the previous file so it can be removed once the row is updated.
     try {
       const rows = await getValues(DOCUMENTS_RANGE);
