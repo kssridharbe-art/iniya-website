@@ -26,6 +26,14 @@ interface SiteTabLayout {
   lastDataRow: number; // SUM formulas cover up to this row
   categoryCols: Record<string, string>; // normalised category -> column letter
   remarksCol: string;
+  /** Column that holds money received (income). Absent on tabs with no income column. */
+  incomeCol?: string;
+  /**
+   * Cell that shows the income total (e.g. "B4"). When it holds a plain number
+   * the sync adds to it; when it holds a SUM formula the sync leaves it alone
+   * (except Chengalpattu, whose range is widened to cover the data rows).
+   */
+  incomeTotalCell?: string;
 }
 
 /** Normalise a category label for matching (case, spacing, punctuation). */
@@ -62,6 +70,8 @@ const LAYOUTS: SiteTabLayout[] = [
     firstDataRow: 4,
     lastDataRow: 200,
     remarksCol: "V",
+    incomeCol: "A",
+    incomeTotalCell: "A3",
     categoryCols: {
       vehicle: "C", sendhur: "D", fab: "E", aakash: "F", food: "G", jp: "H",
       cement: "I", jothi: "J", ramesh: "K", "m sand": "L", room: "M",
@@ -76,6 +86,7 @@ const LAYOUTS: SiteTabLayout[] = [
     firstDataRow: 4,
     lastDataRow: 200,
     remarksCol: "U",
+    incomeCol: "A",
     categoryCols: {
       vehicle: "C", "m sand": "D", welder: "E", bala: "F", electrician: "G",
       "s r trader": "H", karthi: "I", food: "J", concert: "K", cement: "L",
@@ -90,6 +101,8 @@ const LAYOUTS: SiteTabLayout[] = [
     firstDataRow: 6,
     lastDataRow: 200,
     remarksCol: "M",
+    incomeCol: "B",
+    incomeTotalCell: "B4",
     categoryCols: {
       kishan: "D", room: "E", food: "F", travel: "G", manpower: "H",
       "mari raj": "I", crane: "J", "kanan sal": "K", material: "L",
@@ -113,6 +126,8 @@ const LAYOUTS: SiteTabLayout[] = [
     firstDataRow: 5,
     lastDataRow: 200,
     remarksCol: "R",
+    incomeCol: "B",
+    incomeTotalCell: "B3",
     categoryCols: {
       "m sand": "D", manpower: "E", welder: "F", cement: "G", room: "H",
       reddy: "I", karthi: "J", food: "K", piling: "L", crane: "M",
@@ -233,6 +248,88 @@ export async function syncExpenseToSiteTab(t: Transaction): Promise<boolean> {
     await updateValues(`${layout.tab}!${layout.dateCol}${sheetRow}`, [[serial]]);
   }
   await updateValues(`${layout.tab}!${col}${sheetRow}`, [[current + amount]]);
+
+  return true;
+}
+
+/**
+ * Write one Income into its site tab: the row for the transaction date, the
+ * income column (money received). Adds to any amount already in that cell.
+ * Tabs with no income column (MRV, SA Material) are skipped.
+ */
+export async function syncIncomeToSiteTab(t: Transaction): Promise<boolean> {
+  if (t.transactionType !== "Income") return false;
+  const layout = layoutFor(t.projectId);
+  if (!layout || !layout.incomeCol) return false;
+
+  const serial = toSerial(t.transactionDate);
+  if (serial === null) return false;
+
+  const amount = Number(t.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return false;
+
+  const dateRange = await getValues(
+    `${layout.tab}!${layout.dateCol}${layout.firstDataRow}:${layout.dateCol}${layout.lastDataRow}`,
+  );
+  const incRange = await getValues(
+    `${layout.tab}!${layout.incomeCol}${layout.firstDataRow}:${layout.incomeCol}${layout.lastDataRow}`,
+  );
+
+  let rowIndex = -1;
+  for (let i = 0; i < dateRange.length; i++) {
+    const v = dateRange[i]?.[0];
+    const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[,₹\s]/g, ""));
+    if (Number.isFinite(n) && Math.round(n) === serial) {
+      rowIndex = i;
+      break;
+    }
+  }
+  if (rowIndex === -1) {
+    for (let i = 0; i < dateRange.length; i++) {
+      const v = dateRange[i]?.[0];
+      if (v === "" || v === null || v === undefined) {
+        rowIndex = i;
+        break;
+      }
+    }
+  }
+  if (rowIndex === -1) return false;
+
+  const sheetRow = layout.firstDataRow + rowIndex;
+  const existing = incRange[rowIndex]?.[0];
+  const current =
+    typeof existing === "number"
+      ? existing
+      : Number(String(existing ?? "").replace(/[,₹\s]/g, "")) || 0;
+
+  if (dateRange[rowIndex]?.[0] === "" || dateRange[rowIndex]?.[0] === null || dateRange[rowIndex]?.[0] === undefined) {
+    await updateValues(`${layout.tab}!${layout.dateCol}${sheetRow}`, [[serial]]);
+  }
+  await updateValues(`${layout.tab}!${layout.incomeCol}${sheetRow}`, [[current + amount]]);
+
+  // Keep the income total cell in step. A plain number is incremented; a SUM
+  // formula with a short range (Chengalpattu A3 = SUM(A4:A61)) is widened so
+  // it covers every data row.
+  if (layout.incomeTotalCell) {
+    try {
+      const cell = `${layout.tab}!${layout.incomeTotalCell}`;
+      const formula = (await getValues(cell, "FORMULA"))[0]?.[0];
+      const text = String(formula ?? "");
+      if (text.startsWith("=")) {
+        const m = /^=SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)$/i.exec(text.trim());
+        if (m && Number(m[4]) < layout.lastDataRow) {
+          await updateValues(cell, [
+            [`=SUM(${m[1]}${m[2]}:${m[3]}${layout.lastDataRow})`],
+          ]);
+        }
+      } else {
+        const total = Number(String(formula ?? "").replace(/[,₹\s]/g, "")) || 0;
+        await updateValues(cell, [[total + amount]]);
+      }
+    } catch (e) {
+      console.error("Income total cell update failed", e);
+    }
+  }
 
   return true;
 }

@@ -123,9 +123,12 @@ export async function ensureSheet(title: string): Promise<boolean> {
   return true;
 }
 
-export async function getValues(range: string): Promise<unknown[][]> {
+export async function getValues(
+  range: string,
+  render: "UNFORMATTED_VALUE" | "FORMULA" | "FORMATTED_VALUE" = "UNFORMATTED_VALUE",
+): Promise<unknown[][]> {
   const res = await sheetsFetch(
-    `/values/${encodeURIComponent(range)}?valueRenderOption=UNFORMATTED_VALUE&majorDimension=ROWS`,
+    `/values/${encodeURIComponent(range)}?valueRenderOption=${render}&majorDimension=ROWS`,
   );
   const json = (await res.json()) as SheetValues;
   return json.values ?? [];
