@@ -201,6 +201,14 @@ export async function appendTransaction(t: Transaction): Promise<void> {
   await serializeWrite(async () => {
     await appendValues("Transactions!A:Q", [transactionToRow(t)]);
   });
+  // Also write the expense into its site ledger tab (date row, category column)
+  // so the site sheet and its SUM totals stay in step. Best effort.
+  try {
+    const { syncExpenseToSiteTab } = await import("@/lib/site-tabs");
+    await syncExpenseToSiteTab(t);
+  } catch (e) {
+    console.error("Site tab sync failed", e);
+  }
 }
 
 export async function getSplits(): Promise<Split[]> {
