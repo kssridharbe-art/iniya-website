@@ -367,15 +367,34 @@ export async function deleteProject(
       removed.finance = 0;
     }
 
-    // Documents: column A is Project ID.
+    // Documents: column A is Project ID. Collect the Drive file ids first so
+    // the uploaded files are removed too, not left orphaned in Drive.
+    let driveFileIds: string[] = [];
     try {
       const docs = await getValues("Documents!A2:R");
       const docRows = docs
         .map((r, i) => (str(r[0]) === projectId ? i + 2 : -1))
         .filter((n) => n > 0);
+      driveFileIds = docs
+        .filter((r) => str(r[0]) === projectId)
+        .map((r) => str(r[16]))
+        .filter(Boolean);
       removed.documents = await deleteSheetRows("Documents", docRows);
     } catch {
       removed.documents = 0;
+    }
+
+    // Delete the Drive files after the rows are gone. Best effort: a Drive
+    // failure must not undo the sheet cleanup.
+    if (driveFileIds.length > 0) {
+      try {
+        const { deleteFile } = await import("@/lib/google-drive/client");
+        for (const fileId of driveFileIds) {
+          await deleteFile(fileId).catch(() => undefined);
+        }
+      } catch (e) {
+        console.error("Project delete: Drive file cleanup failed", e);
+      }
     }
 
     return removed;
