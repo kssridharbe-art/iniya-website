@@ -553,7 +553,9 @@ async function saveFileToSheet(
   const row = [docId, fileName, mime, bytes.length, ...chunks];
   const combined = [...kept, row];
   const lastCol = colLetterAt(Math.max(4, 4 + chunks.length - 1));
-  await updateValues(`${FILES_TAB}!A2:${lastCol}${combined.length + 1}`, combined);
+  // RAW: base64 chunks can start with "+" or "-", which USER_ENTERED would
+  // parse as a formula and corrupt the stored file.
+  await updateValues(`${FILES_TAB}!A2:${lastCol}${combined.length + 1}`, combined, "RAW");
   if (existing.length > combined.length) {
     const blanks = Array.from({ length: existing.length - combined.length }, () =>
       Array(5 + chunks.length).fill(""),
@@ -561,6 +563,7 @@ async function saveFileToSheet(
     await updateValues(
       `${FILES_TAB}!A${combined.length + 2}:${lastCol}${existing.length + 1}`,
       blanks,
+      "RAW",
     );
   }
 }
@@ -591,7 +594,7 @@ async function deleteFileFromSheet(docId: string): Promise<void> {
     const kept = rows.filter((r) => str(r[0]) !== docId);
     if (kept.length === rows.length) return;
     if (kept.length > 0) {
-      await updateValues(`${FILES_TAB}!A2:ZZ${kept.length + 1}`, kept);
+      await updateValues(`${FILES_TAB}!A2:ZZ${kept.length + 1}`, kept, "RAW");
     }
     const blanks = Array.from({ length: rows.length - kept.length }, () =>
       Array(20).fill(""),
@@ -599,6 +602,7 @@ async function deleteFileFromSheet(docId: string): Promise<void> {
     await updateValues(
       `${FILES_TAB}!A${kept.length + 2}:ZZ${rows.length + 1}`,
       blanks,
+      "RAW",
     );
   } catch {
     // Tab missing: nothing to clean up.

@@ -144,9 +144,13 @@ export async function appendValues(range: string, values: unknown[][]): Promise<
   );
 }
 
-export async function updateValues(range: string, values: unknown[][]): Promise<void> {
+export async function updateValues(
+  range: string,
+  values: unknown[][],
+  inputOption: "USER_ENTERED" | "RAW" = "USER_ENTERED",
+): Promise<void> {
   await sheetsFetch(
-    `/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
+    `/values/${encodeURIComponent(range)}?valueInputOption=${inputOption}`,
     {
       method: "PUT",
       body: JSON.stringify({ values }),
