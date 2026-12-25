@@ -210,18 +210,18 @@ Manage projects from the terminal against the master Google Sheet.
 
 ```bash
 npm run projects -- list
-npm run projects -- complete PRJ-005
-npm run projects -- reopen   PRJ-005
-npm run projects -- delete   PRJ-005 --dry-run
-npm run projects -- delete   PRJ-005
+npm run projects -- show PRJ-005
+npm run projects -- edit PRJ-005
 ```
 
 - `list` — every project with its status, transaction rows, expense and income totals
-- `complete <ID>` — sets Project Status to `Completed` (data kept)
-- `reopen <ID>` — sets it back to `Active`
-- `delete <ID>` — removes the Projects row, its transactions, and its Finance / Documents rows
-- `--dry-run` shows what would change and writes nothing
+- `show <ID>` — one project's details and totals
+- `edit <ID>` — opens the project edit menu:
+  1. Edit details (client, PO value, invoice raised, dates, notes)
+  2. Mark completed / Reopen
+  3. Delete project (asks you to type the project ID to confirm)
 
-The script is `scripts/projects-cli.mjs` (repo root `scripts/`). It uses the same
-environment variables as the app: `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`,
-`GOOGLE_PRIVATE_KEY`.
+Complete and delete live only inside `edit`, so they cannot be triggered by a
+mistyped top-level command. The script is `scripts/projects-cli.mjs`. It uses the
+same environment variables as the app: `GOOGLE_SHEET_ID`,
+`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`.

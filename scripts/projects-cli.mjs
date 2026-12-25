@@ -1,23 +1,25 @@
-﻿/**
- * Iniya Enterprises â€” project CLI.
+/**
+ * Iniya Enterprises — project CLI.
  *
  * Manage projects straight from the terminal against the master Google Sheet.
  *
  * Usage:
  *   node scripts/projects-cli.mjs list
- *   node scripts/projects-cli.mjs complete <PROJECT_ID>
- *   node scripts/projects-cli.mjs reopen   <PROJECT_ID>
- *   node scripts/projects-cli.mjs delete   <PROJECT_ID> [--dry-run]
+ *   node scripts/projects-cli.mjs show   <PROJECT_ID>
+ *   node scripts/projects-cli.mjs edit   <PROJECT_ID>
+ *
+ * `edit` opens an interactive menu for one project: change its details, mark
+ * it completed / reopen it, or delete it. Complete and delete live only inside
+ * that menu, so they cannot be triggered by a mistyped top-level command.
  *
  * Credentials come from the environment (same names the app uses):
  *   GOOGLE_SHEET_ID
  *   GOOGLE_SERVICE_ACCOUNT_EMAIL
  *   GOOGLE_PRIVATE_KEY   (with \n escapes on one line)
- *
- * `delete` removes the project's row from Projects, its transactions from
- * Transactions, and its rows from Finance and Documents when those tabs exist.
  */
 import { createRequire } from "node:module";
+import readline from "node:readline/promises";
+import { stdin as input, stdout as output } from "node:process";
 
 const require = createRequire(import.meta.url);
 const { SignJWT, importPKCS8 } = require("jose");
@@ -33,21 +35,18 @@ const SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const args = process.argv.slice(2);
 const command = (args[0] ?? "").toLowerCase();
 const projectId = args[1] ?? "";
-const DRY_RUN = args.includes("--dry-run");
 
 function usage() {
   console.log(
     [
-      "Usage: node scripts/projects-cli.mjs <command> [PROJECT_ID] [--dry-run]",
+      "Usage: node scripts/projects-cli.mjs <command> [PROJECT_ID]",
       "",
       "Commands:",
       "  list                 List every project with its status and totals",
-      "  complete <ID>        Mark a project completed (data kept)",
-      "  reopen   <ID>        Set a completed project back to Active",
-      "  delete   <ID>        Delete the project and all of its transactions",
+      "  show   <ID>          Show one project's details and totals",
+      "  edit   <ID>          Open the project edit menu (details, complete, delete)",
       "",
-      "Options:",
-      "  --dry-run            Show what would change, write nothing",
+      "Complete and delete are inside `edit`, so they cannot be run by accident.",
     ].join("\n"),
   );
 }
@@ -103,6 +102,14 @@ async function getValues(range) {
   return (await res.json()).values ?? [];
 }
 
+async function putValues(range, values) {
+  const res = await fetch(
+    `${base}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`,
+    { method: "PUT", headers: h, body: JSON.stringify({ values }) },
+  );
+  if (!res.ok) throw new Error(`PUT ${range} failed: ${await res.text()}`);
+}
+
 async function getSheetId(title) {
   const res = await fetch(`${base}?fields=sheets.properties`, { headers: h });
   const json = await res.json();
@@ -131,18 +138,20 @@ async function deleteRows(title, indexes) {
 }
 
 const num = (v) => {
-  const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[,â‚¹\s]/g, ""));
+  const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[,₹\s]/g, ""));
   return Number.isFinite(n) ? n : 0;
 };
 const str = (v) => String(v ?? "").trim();
 
 // ---------------------------------------------------------------------------
-// list
+// Shared reads
 // ---------------------------------------------------------------------------
-async function listProjects() {
-  const projects = await getValues("Projects!A2:J");
-  const tx = await getValues("Transactions!A2:Q");
+async function loadProjects() {
+  return getValues("Projects!A2:J");
+}
 
+async function loadTotals() {
+  const tx = await getValues("Transactions!A2:Q");
   const byProject = {};
   for (const r of tx) {
     const id = str(r[2]);
@@ -153,6 +162,20 @@ async function listProjects() {
     if (str(r[4]) === "Income") byProject[id].income += amt;
     else byProject[id].expense += amt;
   }
+  return byProject;
+}
+
+function findProject(rows, id) {
+  const idx = rows.findIndex((r) => str(r[0]) === id);
+  return idx === -1 ? null : { idx, row: rows[idx] };
+}
+
+// ---------------------------------------------------------------------------
+// list
+// ---------------------------------------------------------------------------
+async function listProjects() {
+  const projects = await loadProjects();
+  const byProject = await loadTotals();
 
   console.log(
     `${"ID".padEnd(8)} ${"Project".padEnd(26)} ${"Status".padEnd(10)} ${"Rows".padStart(5)} ${"Expense".padStart(14)} ${"Income".padStart(14)}`,
@@ -169,61 +192,174 @@ async function listProjects() {
 }
 
 // ---------------------------------------------------------------------------
-// complete / reopen
+// show
 // ---------------------------------------------------------------------------
-async function setStatus(status) {
-  const rows = await getValues("Projects!A2:J");
-  const idx = rows.findIndex((r) => str(r[0]) === projectId);
-  if (idx === -1) {
+async function showProject() {
+  const rows = await loadProjects();
+  const hit = findProject(rows, projectId);
+  if (!hit) {
     console.error(`Project ${projectId} not found in the Projects tab.`);
     process.exit(1);
   }
-  const v = rows[idx];
-  const name = str(v[1]);
-  const current = str(v[8]) || "Active";
+  const v = hit.row;
+  const t = (await loadTotals())[projectId] ?? { rows: 0, expense: 0, income: 0 };
 
-  if (current === status) {
-    console.log(`${projectId} ${name} is already ${status}. Nothing to change.`);
-    return;
-  }
-  if (DRY_RUN) {
-    console.log(`Dry run: ${projectId} ${name} would change ${current} -> ${status}.`);
-    return;
-  }
-
-  // Column I is Project Status. +2: header row plus 1-based row numbering.
-  const res = await fetch(
-    `${base}/values/${encodeURIComponent(`Projects!I${idx + 2}`)}?valueInputOption=USER_ENTERED`,
-    {
-      method: "PUT",
-      headers: h,
-      body: JSON.stringify({ values: [[status]] }),
-    },
-  );
-  if (!res.ok) throw new Error(`Update failed: ${await res.text()}`);
-
-  const after = await getValues(`Projects!A${idx + 2}:J${idx + 2}`);
-  const now = str(after[0]?.[8]) || "Active";
-  console.log(`${projectId} ${name}: ${current} -> ${now}`);
+  console.log(`Project ${str(v[0])} — ${str(v[1])}`);
+  console.log(`  Client            : ${str(v[2]) || "—"}`);
+  console.log(`  Location          : ${str(v[3]) || "—"}`);
+  console.log(`  PO value          : ${num(v[4]).toLocaleString("en-IN")}`);
+  console.log(`  Invoice raised    : ${num(v[5]).toLocaleString("en-IN")}`);
+  console.log(`  Start date        : ${str(v[6]) || "—"}`);
+  console.log(`  Target completion : ${str(v[7]) || "—"}`);
+  console.log(`  Status            : ${str(v[8]) || "Active"}`);
+  console.log(`  Notes             : ${str(v[9]) || "—"}`);
+  console.log(`  Transactions      : ${t.rows} rows`);
+  console.log(`  Expenses          : ${t.expense.toLocaleString("en-IN")}`);
+  console.log(`  Income            : ${t.income.toLocaleString("en-IN")}`);
 }
 
 // ---------------------------------------------------------------------------
-// delete
+// edit — the only place complete / delete live
 // ---------------------------------------------------------------------------
-async function deleteProject() {
-  const projects = await getValues("Projects!A2:J");
-  const projIdx = projects
-    .map((r, i) => (str(r[0]) === projectId ? i : -1))
-    .filter((i) => i >= 0);
-  if (projIdx.length === 0) {
+async function editProject() {
+  const rows = await loadProjects();
+  const hit = findProject(rows, projectId);
+  if (!hit) {
     console.error(`Project ${projectId} not found in the Projects tab.`);
     process.exit(1);
   }
 
-  const tx = await getValues("Transactions!A2:Q");
-  const txIdx = tx
-    .map((r, i) => (str(r[2]) === projectId ? i : -1))
-    .filter((i) => i >= 0);
+  // Read every line up front when input is not a terminal (piped/scripted
+  // runs), because readline drops queued lines between questions there.
+  // In a real terminal we ask one line at a time as usual.
+  const interactive = Boolean(input.isTTY);
+  let buffered = null;
+  let rl = null;
+  if (!interactive) {
+    const text = await new Promise((resolve) => {
+      let buf = "";
+      input.setEncoding("utf8");
+      input.on("data", (d) => (buf += d));
+      input.on("end", () => resolve(buf));
+      input.resume();
+    });
+    buffered = text.split(/\r?\n/);
+    buffered.push(""); // trailing newline produces an empty final entry
+  } else {
+    rl = readline.createInterface({ input, output });
+  }
+
+  // Returns null when input ends, so the menu can exit cleanly.
+  const ask = async (q) => {
+    if (buffered) {
+      output.write(q);
+      const line = buffered.length ? buffered.shift() : null;
+      return line === null || line === undefined ? null : String(line).trim();
+    }
+    try {
+      return (await rl.question(q)).trim();
+    } catch {
+      return null;
+    }
+  };
+
+  try {
+    for (;;) {
+      const fresh = findProject(await loadProjects(), projectId);
+      if (!fresh) {
+        console.log(`Project ${projectId} no longer exists.`);
+        return;
+      }
+      const v = fresh.row;
+      const status = str(v[8]) || "Active";
+      const completed = status.toLowerCase() === "completed";
+
+      console.log("");
+      console.log(`── ${str(v[0])}  ${str(v[1])}  [${status}] ──`);
+      console.log("  1  Edit details (client, PO value, invoice raised, dates, notes)");
+      console.log(`  2  ${completed ? "Reopen project (set Active)" : "Mark project completed"}`);
+      console.log("  3  Delete project");
+      console.log("  0  Exit");
+      const choice = await ask("Choose: ");
+
+      if (choice === null || choice === "0" || choice === "") return;
+
+      if (choice === "1") {
+        console.log("(press Enter to keep the current value)");
+        const client = await ask(`Client [${str(v[2])}]: `);
+        const po = await ask(`PO value [${num(v[4]) || ""}]: `);
+        const raised = await ask(`Invoice raised [${num(v[5]) || ""}]: `);
+        const start = await ask(`Start date [${str(v[6])}]: `);
+        const target = await ask(`Target completion [${str(v[7])}]: `);
+        const notes = await ask(`Notes [${str(v[9])}]: `);
+        if ([client, po, raised, start, target, notes].some((x) => x === null)) {
+          console.log("Input ended - nothing saved.");
+          return;
+        }
+
+        const rowNumber = fresh.idx + 2;
+        const merged = [
+          str(v[0]),
+          str(v[1]),
+          client || str(v[2]),
+          str(v[3]),
+          po === "" ? (num(v[4]) || "") : num(po),
+          raised === "" ? (num(v[5]) || "") : num(raised),
+          start || str(v[6]),
+          target || str(v[7]),
+          status,
+          notes || str(v[9]),
+        ];
+        await putValues(`Projects!A${rowNumber}:J${rowNumber}`, [merged]);
+        console.log("Saved.");
+        continue;
+      }
+
+      if (choice === "2") {
+        const next = completed ? "Active" : "Completed";
+        const confirm = await ask(`Set ${projectId} status to ${next}? (y/N) `);
+        if (confirm === null || confirm.toLowerCase() !== "y") {
+          console.log("Cancelled.");
+          continue;
+        }
+        await putValues(`Projects!I${fresh.idx + 2}`, [[next]]);
+        const after = await getValues(`Projects!A${fresh.idx + 2}:J${fresh.idx + 2}`);
+        console.log(`${projectId} ${str(v[1])}: ${status} -> ${str(after[0]?.[8]) || "Active"}`);
+        continue;
+      }
+
+      if (choice === "3") {
+        const tx = await getValues("Transactions!A2:Q");
+        const txIdx = tx
+          .map((r, i) => (str(r[2]) === projectId ? i : -1))
+          .filter((i) => i >= 0);
+        const finIdx = await rowsFor("Finance!A2:M", 0);
+        const docIdx = await rowsFor("Documents!A2:R", 0);
+
+        console.log(`This deletes ${projectId} (${str(v[1])}):`);
+        console.log(`  Projects rows    : 1`);
+        console.log(`  Transactions rows: ${txIdx.length}`);
+        console.log(`  Finance rows     : ${finIdx.length}`);
+        console.log(`  Documents rows   : ${docIdx.length}`);
+        const confirm = await ask(`Type the project ID to confirm delete: `);
+        if (confirm === null || confirm !== projectId) {
+          console.log("Cancelled - nothing deleted.");
+          continue;
+        }
+
+        await deleteRows("Projects", [fresh.idx]);
+        await deleteRows("Transactions", txIdx);
+        await deleteRows("Finance", finIdx);
+        await deleteRows("Documents", docIdx);
+        console.log(`Deleted ${projectId}.`);
+        return;
+      }
+
+      console.log("Unknown choice.");
+    }
+  } finally {
+    if (rl) rl.close();
+  }
 
   async function rowsFor(range, col) {
     try {
@@ -235,34 +371,6 @@ async function deleteProject() {
       return [];
     }
   }
-  const finIdx = await rowsFor("Finance!A2:M", 0);
-  const docIdx = await rowsFor("Documents!A2:R", 0);
-
-  const name = str(projects[projIdx[0]][1]);
-  console.log(`Project ${projectId} (${name}):`);
-  console.log(`  Projects rows    : ${projIdx.length}`);
-  console.log(`  Transactions rows: ${txIdx.length}`);
-  console.log(`  Finance rows     : ${finIdx.length}`);
-  console.log(`  Documents rows   : ${docIdx.length}`);
-
-  if (DRY_RUN) {
-    console.log("Dry run - nothing deleted.");
-    return;
-  }
-
-  await deleteRows("Projects", projIdx);
-  await deleteRows("Transactions", txIdx);
-  await deleteRows("Finance", finIdx);
-  await deleteRows("Documents", docIdx);
-
-  const afterProjects = await getValues("Projects!A2:J");
-  const afterTx = await getValues("Transactions!A2:Q");
-  const leftP = afterProjects.filter((r) => str(r[0]) === projectId).length;
-  const leftT = afterTx.filter((r) => str(r[2]) === projectId).length;
-  console.log(`\nDeleted. Remaining rows for ${projectId}: project=${leftP}, transactions=${leftT}`);
-  console.log(
-    `Projects left: ${afterProjects.filter((r) => str(r[0])).length}, transactions left: ${afterTx.filter((r) => str(r[0])).length}`,
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -270,30 +378,22 @@ switch (command) {
   case "list":
     await listProjects();
     break;
-  case "complete":
+  case "show":
     if (!projectId) {
-      console.error("complete needs a PROJECT_ID, e.g. complete PRJ-005");
+      console.error("show needs a PROJECT_ID, e.g. show PRJ-005");
       process.exit(1);
     }
-    await setStatus("Completed");
+    await showProject();
     break;
-  case "reopen":
+  case "edit":
     if (!projectId) {
-      console.error("reopen needs a PROJECT_ID, e.g. reopen PRJ-005");
+      console.error("edit needs a PROJECT_ID, e.g. edit PRJ-005");
       process.exit(1);
     }
-    await setStatus("Active");
-    break;
-  case "delete":
-    if (!projectId) {
-      console.error("delete needs a PROJECT_ID, e.g. delete PRJ-005");
-      process.exit(1);
-    }
-    await deleteProject();
+    await editProject();
     break;
   default:
     console.error(`Unknown command: ${command}\n`);
     usage();
     process.exit(1);
 }
-
