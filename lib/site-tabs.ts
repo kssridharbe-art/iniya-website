@@ -85,13 +85,13 @@ const LAYOUTS: SiteTabLayout[] = [
     dateCol: "B",
     firstDataRow: 4,
     lastDataRow: 200,
-    remarksCol: "U",
+    remarksCol: "V",
     incomeCol: "A",
     categoryCols: {
       vehicle: "C", "m sand": "D", welder: "E", bala: "F", electrician: "G",
       "s r trader": "H", karthi: "I", food: "J", concert: "K", cement: "L",
       jcb: "M", reddy: "N", room: "O", mullai: "P", "dc work": "Q",
-      paint: "R", crane: "S", material: "T",
+      paint: "R", crane: "S", material: "T", kannan: "U",
     },
   },
   {
@@ -145,6 +145,18 @@ const LAYOUTS: SiteTabLayout[] = [
       "tamil enterprises": "C", material: "D",
     },
   },
+  {
+    tab: "pondi",
+    headerRow: 5,
+    dateCol: "C",
+    firstDataRow: 6,
+    lastDataRow: 200,
+    remarksCol: "J",
+    categoryCols: {
+      vehicle: "D", fencing: "E", food: "F", travel: "G",
+      manpower: "H", material: "I",
+    },
+  },
 ];
 
 /** Project ID -> site tab name. */
@@ -155,6 +167,7 @@ const PROJECT_TAB: Record<string, string> = {
   "PRJ-004": "MRV or FSL Chengalpattu",
   "PRJ-005": "SA",
   "PRJ-006": "SA Material",
+  "PRJ-007": "pondi",
 };
 
 /** Category aliases the app uses that differ from the site-tab headers. */
