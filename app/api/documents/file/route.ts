@@ -17,10 +17,7 @@ export async function GET(request: Request) {
 
   try {
     let file: { bytes: Buffer; mime: string; fileName: string } | null = null;
-    if (backend() === "demo") {
-      const { getDemoDocumentFile } = await import("@/lib/data/demo");
-      file = await getDemoDocumentFile(id);
-    } else if (backend() === "google") {
+    if (backend() === "google") {
       const { getDocumentFile } = await import("@/lib/google-sheets/repository");
       file = await getDocumentFile(id);
     }

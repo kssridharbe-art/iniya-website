@@ -129,17 +129,7 @@ export default async function LoginPage({
             </div>
           )}
 
-          {process.env.DEMO_MODE === "1" ? (
-            <div className="mt-8 space-y-3">
-              <PasswordLoginForm />
-              <a className="btn w-full rounded-full py-3" href="/api/auth/demo">
-                Open demo dashboard
-              </a>
-              <p className="text-center text-[11px] text-slate-500">
-                Demo mode: real workbook snapshot, entries are not saved.
-              </p>
-            </div>
-          ) : !configured ? (
+          {!configured ? (
             <div className="mt-6 card">
               <p className="font-semibold">Setup required</p>
               <p className="muted mt-1 text-sm">

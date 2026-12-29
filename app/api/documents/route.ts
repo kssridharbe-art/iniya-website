@@ -24,11 +24,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    if (backend() === "demo") {
-      const { getDemoDocuments } = await import("@/lib/data/demo");
-      const docs = await getDemoDocuments(projectId);
-      return NextResponse.json({ documents: docs.map(toProjectDocument) });
-    }
     if (backend() === "google") {
       const { getProjectDocuments } = await import("@/lib/google-sheets/repository");
       const docs = await getProjectDocuments(projectId);
@@ -134,11 +129,6 @@ export async function POST(request: Request) {
   };
 
   try {
-    if (backend() === "demo") {
-      const { saveDemoDocument } = await import("@/lib/data/demo");
-      await saveDemoDocument(doc, bytes);
-      return NextResponse.json({ document: toProjectDocument(doc) });
-    }
     if (backend() === "google") {
       const { saveDocument } = await import("@/lib/google-sheets/repository");
       const saved = await saveDocument(doc, bytes);
@@ -171,11 +161,6 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
 
   try {
-    if (backend() === "demo") {
-      const { deleteDemoDocument } = await import("@/lib/data/demo");
-      await deleteDemoDocument(id);
-      return NextResponse.json({ ok: true });
-    }
     if (backend() === "google") {
       const { deleteDocument } = await import("@/lib/google-sheets/repository");
       await deleteDocument(id);

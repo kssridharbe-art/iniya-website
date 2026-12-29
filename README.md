@@ -164,11 +164,6 @@ workbook `Users` sheet.
 3. Each user needs a row in `Users` with their email and role before they can
    sign in.
 
-### Demo mode
-
-`DEMO_MODE=1` serves the workbook snapshot in `lib/data/mock-data.json`.
-Demo login: `admin@anitha.local` / `anitha1234`.
-
 ---
 
 ## Sub-splits inside one payment

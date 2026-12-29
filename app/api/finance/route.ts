@@ -7,7 +7,7 @@ import type { ProjectFinance } from "@/lib/project-finance";
 /**
  * Project finance cards (PO, invoices raised, receipts).
  * Stored in the Google Sheets "Finance" tab so every device sees the same
- * figures. Falls back to the in-memory demo store in demo mode.
+ * figures.
  */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -23,10 +23,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    if (backend() === "demo") {
-      const { getDemoFinance } = await import("@/lib/data/demo");
-      return NextResponse.json({ finance: await getDemoFinance(projectId) });
-    }
     if (backend() === "google") {
       const { getProjectFinance } = await import("@/lib/google-sheets/repository");
       const finance = await getProjectFinance(projectId);
@@ -63,11 +59,6 @@ export async function PUT(request: Request) {
   }
 
   try {
-    if (backend() === "demo") {
-      const { saveDemoFinance } = await import("@/lib/data/demo");
-      await saveDemoFinance(finance);
-      return NextResponse.json({ ok: true });
-    }
     if (backend() === "google") {
       const { saveFinance } = await import("@/lib/data");
       await saveFinance(finance, user.email);

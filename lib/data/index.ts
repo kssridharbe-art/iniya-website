@@ -17,10 +17,7 @@ import { incomeTotals } from "@/lib/income-kind";
  * Both expose the same functions so the pages and API routes do not care
  * which workbook backend is live.
  */
-export function backend(): "google" | "onedrive" | "demo" | "none" {
-  if (process.env.DEMO_MODE === "1") {
-    return "demo";
-  }
+export function backend(): "google" | "onedrive" | "none" {
   if (
     process.env.GOOGLE_SHEET_ID &&
     process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL &&
@@ -41,9 +38,6 @@ export function backend(): "google" | "onedrive" | "demo" | "none" {
 }
 
 export async function getProjects(): Promise<Project[]> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).getProjects();
-  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getProjects();
   }
@@ -51,9 +45,6 @@ export async function getProjects(): Promise<Project[]> {
 }
 
 export async function getTransactions(): Promise<Transaction[]> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).getTransactions();
-  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getTransactions();
   }
@@ -61,9 +52,6 @@ export async function getTransactions(): Promise<Transaction[]> {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).getCategories();
-  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getCategories();
   }
@@ -71,9 +59,6 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getUsers(): Promise<AppUser[]> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).getUsers();
-  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getUsers();
   }
@@ -84,9 +69,6 @@ export async function setUserPassword(
   email: string,
   passwordHash: string,
 ): Promise<boolean> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).setUserPassword(email, passwordHash);
-  }
   if (backend() === "google") {
     const ok = await (await import("@/lib/google-sheets/repository")).setUserPassword(
       email,
@@ -108,9 +90,6 @@ export async function setUserRole(
   email: string,
   role: AppUser["role"],
 ): Promise<boolean> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).setUserRole(email, role);
-  }
   if (backend() === "google") {
     const ok = await (await import("@/lib/google-sheets/repository")).setUserRole(
       email,
@@ -146,9 +125,6 @@ export async function setUserRole(
 }
 
 export async function getSplits(): Promise<Split[]> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).getSplits();
-  }
   if (backend() === "google") {
     return (await import("@/lib/google-sheets/repository")).getSplits();
   }
@@ -156,9 +132,6 @@ export async function getSplits(): Promise<Split[]> {
 }
 
 export async function appendSplit(s: Split): Promise<void> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).appendSplit(s);
-  }
   if (backend() === "google") {
     await (await import("@/lib/google-sheets/repository")).appendSplit(s);
     const { mirrorSplit } = await import("@/lib/excel/mirror");
@@ -172,9 +145,6 @@ export async function updateSplitRemarks(
   splitId: string,
   remarks: string,
 ): Promise<boolean> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).updateSplitRemarks(splitId, remarks);
-  }
   if (backend() === "google") {
     const ok = await (await import("@/lib/google-sheets/repository")).updateSplitRemarks(
       splitId,
@@ -190,9 +160,6 @@ export async function updateSplitRemarks(
 }
 
 export async function appendTransaction(t: Transaction): Promise<void> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).appendTransaction(t);
-  }
   if (backend() === "google") {
     await (await import("@/lib/google-sheets/repository")).appendTransaction(t);
     // Excel backup: every income / expense entry also lands in the workbook.
@@ -204,9 +171,6 @@ export async function appendTransaction(t: Transaction): Promise<void> {
 }
 
 export async function appendProject(p: Project): Promise<void> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).appendProject(p);
-  }
   if (backend() === "google") {
     await (await import("@/lib/google-sheets/repository")).appendProject(p);
     const { mirrorProject } = await import("@/lib/excel/mirror");
@@ -234,9 +198,6 @@ export async function updateProject(
   projectId: string,
   patch: Partial<Project>,
 ): Promise<void> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).updateProjectRow(projectId, patch);
-  }
   if (backend() === "google") {
     await (await import("@/lib/google-sheets/repository")).updateProjectRow(
       projectId,
@@ -278,9 +239,6 @@ export async function updateProject(
 export async function deleteProject(
   projectId: string,
 ): Promise<{ project: number; transactions: number; finance: number; documents: number }> {
-  if (backend() === "demo") {
-    return (await import("@/lib/data/demo")).deleteDemoProject(projectId);
-  }
   if (backend() === "google") {
     const { deleteProject: del } = await import("@/lib/google-sheets/repository");
     const removed = await del(projectId);
@@ -321,15 +279,6 @@ export async function deleteProject(
  */
 export async function getFinanceReceiptsByProject(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
-  if (backend() === "demo") {
-    const { getDemoFinance } = await import("@/lib/data/demo");
-    const projects = await getProjects();
-    for (const p of projects) {
-      const f = await getDemoFinance(p.projectId);
-      out[p.projectId] = f.receipts.reduce((s, r) => s + r.amount, 0);
-    }
-    return out;
-  }
   if (backend() === "google") {
     const { getFinanceReceiptsByProject } = await import(
       "@/lib/google-sheets/repository"
@@ -346,15 +295,6 @@ export async function getFinanceReceiptsByProject(): Promise<Record<string, numb
  */
 export async function getFinancePoByProject(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
-  if (backend() === "demo") {
-    const { getDemoFinance } = await import("@/lib/data/demo");
-    const projects = await getProjects();
-    for (const p of projects) {
-      const f = await getDemoFinance(p.projectId);
-      if (f.po?.basic) out[p.projectId] = f.po.basic;
-    }
-    return out;
-  }
   if (backend() === "google") {
     const { getFinancePoByProject } = await import(
       "@/lib/google-sheets/repository"
@@ -447,10 +387,6 @@ export function summarize(
 export async function getFinance(
   projectId: string,
 ): Promise<import("@/lib/project-finance").ProjectFinance | null> {
-  if (backend() === "demo") {
-    const { getDemoFinance } = await import("@/lib/data/demo");
-    return getDemoFinance(projectId);
-  }
   if (backend() === "google") {
     const { getProjectFinance } = await import("@/lib/google-sheets/repository");
     return getProjectFinance(projectId);
@@ -466,11 +402,6 @@ export async function saveFinance(
   finance: import("@/lib/project-finance").ProjectFinance,
   enteredBy: string,
 ): Promise<void> {
-  if (backend() === "demo") {
-    const { saveDemoFinance } = await import("@/lib/data/demo");
-    await saveDemoFinance(finance);
-    return;
-  }
   if (backend() === "google") {
     const { saveProjectFinance } = await import("@/lib/google-sheets/repository");
     await saveProjectFinance(finance, enteredBy);
