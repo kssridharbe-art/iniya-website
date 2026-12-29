@@ -131,7 +131,8 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
 
 /**
  * One "Spend by project" row: the track is the project's total PO, the amber
- * bar is the spend against it, and the red marker sits at the balance point.
+ * bar is the spend against it, and the rest of the track is filled red to
+ * show the balance left.
  * Tap the bar to show the PO, spent and balance values.
  */
 function SpendBar({ p, fallbackMax }: { p: ProjectSummary; fallbackMax: number }) {
@@ -162,16 +163,16 @@ function SpendBar({ p, fallbackMax }: { p: ProjectSummary; fallbackMax: number }
           }`}
           title={remaining !== null ? `Balance ${rs(remaining)}` : undefined}
         >
+          {remaining !== null && usedPct < 100 && (
+            <span
+              className="absolute inset-y-0 right-0 rounded-full bg-rose-500/80"
+              style={{ width: `${100 - usedPct}%` }}
+            />
+          )}
           <span
             className="absolute inset-y-0 left-0 rounded-full bg-amber-400"
             style={{ width: `${usedPct}%` }}
           />
-          {remaining !== null && (
-            <span
-              className="absolute inset-y-0 w-[2px] bg-rose-500"
-              style={{ left: `calc(${usedPct}% - 1px)` }}
-            />
-          )}
         </button>
         <span className="tabular w-24 shrink-0 text-right text-slate-300">
           {rs(p.expenses)}
@@ -261,7 +262,7 @@ export function PortfolioView({ summary }: { summary: CompanySummary }) {
               Spent
             </span>
             <span>
-              <span className="mr-1 inline-block h-2.5 w-[2px] bg-rose-500 align-middle" />
+              <span className="mr-1 inline-block h-2 w-3 rounded-sm bg-rose-500/80" />
               Balance left
             </span>
             <span>Track = project PO · tap a bar for the values</span>
