@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { rsPaise } from "@/lib/format";
+import { COMPANY } from "@/lib/company";
 import type { PoSummary } from "@/lib/project-documents";
 
 /**
@@ -57,6 +58,20 @@ export function PoSection({ po }: { po: PoSummary }) {
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             PO details · {po.lines.length} items
           </p>
+          <div className="mb-3 border-b border-[#1b2637] pb-2 text-[11px]">
+            <p className="font-semibold text-slate-200">{COMPANY.name}</p>
+            {COMPANY.addressLines.map((line) => (
+              <p key={line} className="text-slate-400">
+                {line}
+              </p>
+            ))}
+            <p className="mt-1 text-slate-400">
+              GSTIN: <span className="font-semibold text-slate-200">{COMPANY.gstin}</span>
+            </p>
+            <p className="text-slate-400">
+              PAN: <span className="font-semibold text-slate-200">{COMPANY.pan}</span>
+            </p>
+          </div>
           {po.lines.map((l) => (
             <div
               key={l.description}
