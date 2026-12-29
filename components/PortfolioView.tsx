@@ -42,13 +42,6 @@ function ProgressRing({ percent }: { percent: number }) {
   );
 }
 
-function barColor(percent: number | null) {
-  if (percent === null) return "#f59e0b";
-  if (percent > 100) return "#fb7185";
-  if (percent >= 80) return "#f59e0b";
-  return "#10b981";
-}
-
 function ProjectCard({ p }: { p: ProjectSummary }) {
   const base = p.project.approvedBudget ?? p.project.contractValue;
   const used = pct(p.expenses, base);
@@ -101,14 +94,16 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
           <span>Budget used</span>
           <span>{used === null ? "not set" : `${used}%`}</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-[#1e2a3d]">
+        <div className="flex h-2 overflow-hidden rounded-full bg-[#1e2a3d]">
           <div
-            className="h-full rounded-full"
-            style={{
-              width: `${Math.min(used ?? 0, 100)}%`,
-              background: barColor(used),
-            }}
+            className="h-full rounded-full bg-amber-400"
+            style={{ width: `${Math.min(used ?? 0, 100)}%` }}
           />
+          {used !== null && used < 100 && (
+            <div
+              className="h-full flex-1 rounded-full bg-rose-500/80"
+            />
+          )}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link
