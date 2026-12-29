@@ -129,6 +129,73 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
   );
 }
 
+/**
+ * One "Spend by project" row: the track is the project's total PO, the amber
+ * bar is the spend against it, and the red marker sits at the balance point.
+ * Tap the bar to show the PO, spent and balance values.
+ */
+function SpendBar({ p, fallbackMax }: { p: ProjectSummary; fallbackMax: number }) {
+  const [open, setOpen] = useState(false);
+  const po =
+    p.project.contractValue !== null && p.project.contractValue > 0
+      ? p.project.contractValue
+      : null;
+  // With a PO the bar is that PO; without one it falls back to the largest
+  // spend so the row still reads as a bar.
+  const scale = po ?? fallbackMax;
+  const usedPct = scale > 0 ? Math.min(100, (p.expenses / scale) * 100) : 0;
+  const remaining = po !== null ? po - p.expenses : null;
+
+  return (
+    <div className="text-xs">
+      <div className="flex items-center gap-3">
+        <span className="w-28 shrink-0 truncate text-slate-400">
+          {p.project.projectName}
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="relative h-2 flex-1 rounded-full bg-[#1e2a3d] text-left outline-none"
+          aria-expanded={open}
+          aria-label={`${p.project.projectName}: spent ${rs(p.expenses)}${
+            remaining !== null ? `, balance ${rs(remaining)}` : ""
+          }`}
+          title={remaining !== null ? `Balance ${rs(remaining)}` : undefined}
+        >
+          <span
+            className="absolute inset-y-0 left-0 rounded-full bg-amber-400"
+            style={{ width: `${usedPct}%` }}
+          />
+          {remaining !== null && (
+            <span
+              className="absolute inset-y-0 w-[2px] bg-rose-500"
+              style={{ left: `calc(${usedPct}% - 1px)` }}
+            />
+          )}
+        </button>
+        <span className="tabular w-24 shrink-0 text-right text-slate-300">
+          {rs(p.expenses)}
+        </span>
+      </div>
+      {open && (
+        <div className="mt-1 flex flex-wrap justify-end gap-x-3 gap-y-0.5 text-[10px]">
+          {po !== null ? (
+            <span className="text-slate-400">PO {rs(po)}</span>
+          ) : (
+            <span className="text-slate-500">PO not set</span>
+          )}
+          <span className="text-amber-300">Spent {rs(p.expenses)}</span>
+          {remaining !== null && (
+            <span className={remaining < 0 ? "text-rose-400" : "text-rose-300"}>
+              Balance {rs(remaining)}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PortfolioView({ summary }: { summary: CompanySummary }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All Statuses");
@@ -188,25 +255,23 @@ export function PortfolioView({ summary }: { summary: CompanySummary }) {
 
         <div className="mt-4 space-y-2">
           <p className="text-xs font-semibold text-slate-300">Spend by project</p>
-          {summary.projects.map((p) => {
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500">
+            <span>
+              <span className="mr-1 inline-block h-2 w-3 rounded-sm bg-amber-400" />
+              Spent
+            </span>
+            <span>
+              <span className="mr-1 inline-block h-2.5 w-[2px] bg-rose-500 align-middle" />
+              Balance left
+            </span>
+            <span>Track = project PO · tap a bar for the values</span>
+          </p>
+          {(() => {
             const max = Math.max(...summary.projects.map((x) => x.expenses), 1);
-            return (
-              <div key={p.project.projectId} className="flex items-center gap-3 text-xs">
-                <span className="w-28 shrink-0 truncate text-slate-400">
-                  {p.project.projectName}
-                </span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#1e2a3d]">
-                  <div
-                    className="h-full rounded-full bg-amber-400"
-                    style={{ width: `${(p.expenses / max) * 100}%` }}
-                  />
-                </div>
-                <span className="tabular w-24 shrink-0 text-right text-slate-300">
-                  {rs(p.expenses)}
-                </span>
-              </div>
-            );
-          })}
+            return summary.projects.map((p) => (
+              <SpendBar key={p.project.projectId} p={p} fallbackMax={max} />
+            ));
+          })()}
         </div>
       </section>
 
