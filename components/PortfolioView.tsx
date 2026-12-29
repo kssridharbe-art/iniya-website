@@ -194,6 +194,67 @@ function SpendBar({ p, fallbackMax }: { p: ProjectSummary; fallbackMax: number }
   );
 }
 
+/**
+ * Combined row across every project: total spend against the total PO
+ * (without GST), same amber spend / red balance split as the project rows.
+ * Tap for the values.
+ */
+function TotalSpendBar({ spent, po }: { spent: number; po: number | null }) {
+  const [open, setOpen] = useState(false);
+  const scale = po !== null && po > 0 ? po : spent;
+  const usedPct = scale > 0 ? Math.min(100, (spent / scale) * 100) : 0;
+  const remaining = po !== null && po > 0 ? po - spent : null;
+
+  return (
+    <div className="text-xs">
+      <div className="flex items-center gap-3">
+        <span className="w-28 shrink-0 truncate font-semibold text-slate-200">
+          Total
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="relative h-2 flex-1 rounded-full bg-[#1e2a3d] text-left outline-none"
+          aria-expanded={open}
+          aria-label={`Total: spent ${rs(spent)}${
+            remaining !== null ? `, balance ${rs(remaining)}` : ""
+          }`}
+          title={remaining !== null ? `Balance ${rs(remaining)}` : undefined}
+        >
+          {remaining !== null && usedPct < 100 && (
+            <span
+              className="absolute inset-y-0 right-0 rounded-full bg-rose-500/80"
+              style={{ width: `${100 - usedPct}%` }}
+            />
+          )}
+          <span
+            className="absolute inset-y-0 left-0 rounded-full bg-amber-400"
+            style={{ width: `${usedPct}%` }}
+          />
+        </button>
+        <span className="tabular w-24 shrink-0 text-right font-semibold text-slate-200">
+          {rs(spent)}
+        </span>
+      </div>
+      {open && (
+        <div className="mt-1 flex flex-wrap justify-end gap-x-3 gap-y-0.5 text-[10px]">
+          {po !== null && po > 0 ? (
+            <span className="text-slate-400">Total PO {rs(po)}</span>
+          ) : (
+            <span className="text-slate-500">PO not set</span>
+          )}
+          <span className="text-amber-300">Spent {rs(spent)}</span>
+          {remaining !== null && (
+            <span className={remaining < 0 ? "text-rose-400" : "text-rose-300"}>
+              Balance {rs(remaining)}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PortfolioView({ summary }: { summary: CompanySummary }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All Statuses");
@@ -266,9 +327,16 @@ export function PortfolioView({ summary }: { summary: CompanySummary }) {
           </p>
           {(() => {
             const max = Math.max(...summary.projects.map((x) => x.expenses), 1);
-            return summary.projects.map((p) => (
-              <SpendBar key={p.project.projectId} p={p} fallbackMax={max} />
-            ));
+            const totalPo = summary.projects.reduce((s, x) => s + (x.poBasic ?? 0), 0);
+            return (
+              <>
+                <TotalSpendBar spent={summary.totalExpenses} po={totalPo > 0 ? totalPo : null} />
+                <div className="my-1 border-t border-[#1b2637]" />
+                {summary.projects.map((p) => (
+                  <SpendBar key={p.project.projectId} p={p} fallbackMax={max} />
+                ))}
+              </>
+            );
           })()}
         </div>
       </section>
