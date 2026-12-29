@@ -85,13 +85,13 @@ const LAYOUTS: SiteTabLayout[] = [
     dateCol: "B",
     firstDataRow: 4,
     lastDataRow: 200,
-    remarksCol: "V",
+    remarksCol: "W",
     incomeCol: "A",
     categoryCols: {
       vehicle: "C", "m sand": "D", welder: "E", bala: "F", electrician: "G",
       "s r trader": "H", karthi: "I", food: "J", concert: "K", cement: "L",
       jcb: "M", reddy: "N", room: "O", mullai: "P", "dc work": "Q",
-      paint: "R", crane: "S", material: "T", kannan: "U",
+      paint: "R", crane: "S", material: "T", kannan: "U", manpower: "V",
     },
   },
   {
@@ -237,7 +237,8 @@ export async function syncExpenseToSiteTab(t: Transaction): Promise<boolean> {
     }
   }
 
-  // No row for that date: use the first empty date row, else the next free row.
+  // No row for that date: use the first empty date row, else append a new row
+  // at the end of the tab's data.
   if (rowIndex === -1) {
     for (let i = 0; i < dateRange.length; i++) {
       const v = dateRange[i]?.[0];
@@ -247,7 +248,21 @@ export async function syncExpenseToSiteTab(t: Transaction): Promise<boolean> {
       }
     }
   }
-  if (rowIndex === -1) return false;
+  if (rowIndex === -1) {
+    // Every date row is filled: write the new date into the row just after
+    // the last one with a date, and put the amount in its category column.
+    let lastFilled = -1;
+    for (let i = 0; i < dateRange.length; i++) {
+      const v = dateRange[i]?.[0];
+      if (v !== "" && v !== null && v !== undefined) lastFilled = i;
+    }
+    if (lastFilled < 0) return false;
+    const appendRow = layout.firstDataRow + lastFilled + 1;
+    if (appendRow > layout.lastDataRow) return false;
+    await updateValues(`${layout.tab}!${layout.dateCol}${appendRow}`, [[serial]]);
+    await updateValues(`${layout.tab}!${col}${appendRow}`, [[amount]]);
+    return true;
+  }
 
   const sheetRow = layout.firstDataRow + rowIndex;
   const existing = catRange[rowIndex]?.[0];
@@ -306,7 +321,20 @@ export async function syncIncomeToSiteTab(t: Transaction): Promise<boolean> {
       }
     }
   }
-  if (rowIndex === -1) return false;
+  if (rowIndex === -1) {
+    // Every date row is filled: append the new date after the last dated row.
+    let lastFilled = -1;
+    for (let i = 0; i < dateRange.length; i++) {
+      const v = dateRange[i]?.[0];
+      if (v !== "" && v !== null && v !== undefined) lastFilled = i;
+    }
+    if (lastFilled < 0) return false;
+    const appendRow = layout.firstDataRow + lastFilled + 1;
+    if (appendRow > layout.lastDataRow) return false;
+    await updateValues(`${layout.tab}!${layout.dateCol}${appendRow}`, [[serial]]);
+    await updateValues(`${layout.tab}!${layout.incomeCol}${appendRow}`, [[amount]]);
+    return true;
+  }
 
   const sheetRow = layout.firstDataRow + rowIndex;
   const existing = incRange[rowIndex]?.[0];
