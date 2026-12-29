@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { AppShell } from "@/components/AppShell";
 import { PortfolioView } from "@/components/PortfolioView";
 import {
+  getFinancePoByProject,
   getFinanceReceiptsByProject,
   getProjects,
   getTransactions,
@@ -24,12 +25,13 @@ export default async function DashboardPage() {
 
   let summary;
   try {
-    const [projects, transactions, financeReceipts] = await Promise.all([
+    const [projects, transactions, financeReceipts, financePo] = await Promise.all([
       getProjects(),
       getTransactions(),
       getFinanceReceiptsByProject(),
+      getFinancePoByProject(),
     ]);
-    summary = summarize(projects, transactions, financeReceipts);
+    summary = summarize(projects, transactions, financeReceipts, financePo);
   } catch (e) {
     console.error("Dashboard load failed", e);
     return (

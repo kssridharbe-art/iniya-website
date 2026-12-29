@@ -65,6 +65,8 @@ export interface Category {
 
 export interface ProjectSummary {
   project: Project;
+  /** PO basic (without GST), null when no PO is recorded. */
+  poBasic?: number | null;
   expenses: number;
   receipts: number;
   supplierPayments: number;

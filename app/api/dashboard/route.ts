@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import {
+  getFinancePoByProject,
   getFinanceReceiptsByProject,
   getProjects,
   getTransactions,
@@ -16,13 +17,14 @@ export async function GET() {
   }
 
   try {
-    const [projects, transactions, financeReceipts] = await Promise.all([
+    const [projects, transactions, financeReceipts, financePo] = await Promise.all([
       getProjects(),
       getTransactions(),
       getFinanceReceiptsByProject(),
+      getFinancePoByProject(),
     ]);
 
-    const summary = summarize(projects, transactions, financeReceipts);
+    const summary = summarize(projects, transactions, financeReceipts, financePo);
     return NextResponse.json(summary);
   } catch (e) {
     console.error("Dashboard read failed", e);

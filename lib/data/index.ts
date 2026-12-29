@@ -339,10 +339,36 @@ export async function getFinanceReceiptsByProject(): Promise<Record<string, numb
   return out;
 }
 
+/**
+ * PO basic (without GST) per project from the Finance tab, in one read.
+ * The dashboard "Spend by project" bars and budget-used figure measure against
+ * this tax-free figure, the same one the project dashboard uses.
+ */
+export async function getFinancePoByProject(): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (backend() === "demo") {
+    const { getDemoFinance } = await import("@/lib/data/demo");
+    const projects = await getProjects();
+    for (const p of projects) {
+      const f = await getDemoFinance(p.projectId);
+      if (f.po?.basic) out[p.projectId] = f.po.basic;
+    }
+    return out;
+  }
+  if (backend() === "google") {
+    const { getFinancePoByProject } = await import(
+      "@/lib/google-sheets/repository"
+    );
+    return getFinancePoByProject();
+  }
+  return out;
+}
+
 export function summarize(
   projects: Project[],
   transactions: Transaction[],
   financeReceipts: Record<string, number> = {},
+  financePo: Record<string, number> = {},
 ): CompanySummary {
   // Pure function, identical for both backends. Kept here so the pages import
   // one module.
@@ -374,10 +400,15 @@ export function summarize(
       .sort((a, b) => b.amount - a.amount);
 
     const dates = rows.map((r) => r.transactionDate).filter(Boolean).sort();
-    const budgetBase = project.approvedBudget ?? project.contractValue;
+    // PO basic (without GST) = Finance-tab PO basic + Income entries tagged PO,
+    // the same figure the project dashboard gauges use.
+    const poBasicSum = (financePo[project.projectId] ?? 0) + incomeTotals(rows).po;
+    const poBasic = poBasicSum > 0 ? poBasicSum : null;
+    const budgetBase = poBasic ?? project.approvedBudget ?? project.contractValue;
 
     return {
       project,
+      poBasic,
       expenses,
       receipts,
       supplierPayments,
@@ -393,11 +424,13 @@ export function summarize(
   const totalContractValue = projects.reduce((s, p) => s + (p.contractValue ?? 0), 0);
   const totalExpenses = summaries.reduce((s, p) => s + p.expenses, 0);
   const totalReceipts = summaries.reduce((s, p) => s + p.receipts, 0);
-  const budgetBase = projects.reduce(
-    (s, p) => s + (p.approvedBudget ?? p.contractValue ?? 0),
+  const budgetBase = summaries.reduce(
+    (s, x) => s + (x.poBasic ?? x.project.approvedBudget ?? x.project.contractValue ?? 0),
     0,
   );
-  const anyBudget = projects.some((p) => (p.approvedBudget ?? p.contractValue) !== null);
+  const anyBudget = summaries.some(
+    (x) => (x.poBasic ?? x.project.approvedBudget ?? x.project.contractValue) !== null,
+  );
 
   return {
     projects: summaries,

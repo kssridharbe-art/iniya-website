@@ -43,7 +43,9 @@ function ProgressRing({ percent }: { percent: number }) {
 }
 
 function ProjectCard({ p }: { p: ProjectSummary }) {
-  const base = p.project.approvedBudget ?? p.project.contractValue;
+  // Budget used is measured against the PO basic (without GST), the same
+  // figure the project dashboard uses.
+  const base = p.poBasic ?? p.project.approvedBudget ?? p.project.contractValue;
   const used = pct(p.expenses, base);
   const completed = (p.project.projectStatus || "").toLowerCase() === "completed";
 
@@ -132,10 +134,10 @@ function ProjectCard({ p }: { p: ProjectSummary }) {
  */
 function SpendBar({ p, fallbackMax }: { p: ProjectSummary; fallbackMax: number }) {
   const [open, setOpen] = useState(false);
-  const po =
-    p.project.contractValue !== null && p.project.contractValue > 0
-      ? p.project.contractValue
-      : null;
+  // PO basic (without GST), the same figure the project dashboard uses. Falls
+  // back to contractValue only when no PO basic is recorded.
+  const poCandidate = p.poBasic ?? p.project.contractValue;
+  const po = poCandidate !== null && poCandidate > 0 ? poCandidate : null;
   // With a PO the bar is that PO; without one it falls back to the largest
   // spend so the row still reads as a bar.
   const scale = po ?? fallbackMax;
@@ -213,7 +215,7 @@ export function PortfolioView({ summary }: { summary: CompanySummary }) {
   // total budget (budgeted projects only) inflates the figure.
   const usedPercents = summary.projects
     .map((p) => {
-      const base = p.project.approvedBudget ?? p.project.contractValue;
+      const base = p.poBasic ?? p.project.approvedBudget ?? p.project.contractValue;
       return base && base > 0 ? (p.expenses / base) * 100 : null;
     })
     .filter((v): v is number => v !== null);
@@ -260,7 +262,7 @@ export function PortfolioView({ summary }: { summary: CompanySummary }) {
               <span className="mr-1 inline-block h-2 w-3 rounded-sm bg-rose-500/80" />
               Balance left
             </span>
-            <span>Track = project PO · tap a bar for the values</span>
+            <span>Track = project PO without GST · tap a bar for the values</span>
           </p>
           {(() => {
             const max = Math.max(...summary.projects.map((x) => x.expenses), 1);
